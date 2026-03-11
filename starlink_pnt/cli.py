@@ -830,5 +830,223 @@ def animation_cmd(planes: int, sats_per_plane: int, frames: int, save: str | Non
         console.print("[green]✓[/green] Animation opened in browser")
 
 
+# ---------------------------------------------------------------------------
+# IQ file tools
+# ---------------------------------------------------------------------------
+
+
+@main.command("iq-info")
+@click.argument("filepath", type=click.Path(exists=True))
+@click.option("--format", "fmt", default=None, help="Force format (cf32/cu8/cs8/ci16/wav/sigmf/npy)")
+@click.option("--sample-rate", default=None, type=float, help="Sample rate [Hz] (for raw files)")
+@click.option("--center-freq", default=None, type=float, help="Center frequency [Hz]")
+def iq_info_cmd(filepath, fmt, sample_rate, center_freq):
+    """Show metadata and statistics for an IQ file."""
+    from pathlib import Path
+    from .signal.iq_loader import load_iq_file
+
+    with console.status("[bold green]Loading IQ file..."):
+        iq = load_iq_file(Path(filepath), sample_rate=sample_rate,
+                          center_freq=center_freq, format_hint=fmt)
+
+    table = Table(title=f"IQ File: {filepath}")
+    table.add_column("Parameter", style="cyan")
+    table.add_column("Value", style="bold")
+
+    table.add_row("Format", iq.format_name)
+    table.add_row("Samples", f"{iq.n_samples:,}")
+    table.add_row("Size", f"{iq.size_mb:.2f} MB")
+    if iq.sample_rate:
+        table.add_row("Sample rate", f"{iq.sample_rate/1e6:.3f} MS/s")
+    if iq.center_freq:
+        table.add_row("Center freq", f"{iq.center_freq/1e6:.3f} MHz")
+    if iq.duration_s is not None:
+        table.add_row("Duration", f"{iq.duration_s:.4f} s ({iq.duration_s*1000:.1f} ms)")
+
+    import numpy as np
+    s = iq.samples
+    table.add_row("Mean power", f"{10*np.log10(np.mean(np.abs(s)**2) + 1e-30):.1f} dBFS")
+    table.add_row("Peak power", f"{10*np.log10(np.max(np.abs(s)**2) + 1e-30):.1f} dBFS")
+    table.add_row("DC offset (I)", f"{np.mean(s.real):.4f}")
+    table.add_row("DC offset (Q)", f"{np.mean(s.imag):.4f}")
+    table.add_row("I/Q imbalance", f"{np.std(s.real)/np.std(s.imag):.4f} (ideal=1.0)")
+
+    console.print(table)
+
+
+@main.command("iq-convert")
+@click.argument("input_file", type=click.Path(exists=True))
+@click.argument("output_file", type=click.Path())
+@click.option("--input-format", default=None, help="Input format hint")
+@click.option("--output-format", default="cf32", type=click.Choice(["cf32", "sigmf", "wav", "npy"]))
+@click.option("--sample-rate", default=None, type=float, help="Sample rate [Hz]")
+@click.option("--center-freq", default=None, type=float, help="Center frequency [Hz]")
+@click.option("--max-samples", default=None, type=int, help="Limit number of samples")
+def iq_convert_cmd(input_file, output_file, input_format, output_format,
+                   sample_rate, center_freq, max_samples):
+    """Convert IQ file between formats."""
+    from pathlib import Path
+    from .signal.iq_loader import convert_iq
+
+    console.print(f"[bold]IQ Convert[/bold]: {input_file} → {output_file} ({output_format})")
+
+    with console.status("[bold green]Converting..."):
+        out = convert_iq(input_file, output_file, output_format=output_format,
+                         sample_rate=sample_rate, center_freq=center_freq,
+                         max_samples=max_samples)
+
+    console.print(f"[green]✓[/green] Saved to {out}")
+
+
+@main.command("iq-spectrum")
+@click.argument("filepath", type=click.Path(exists=True))
+@click.option("--sample-rate", default=None, type=float, help="Sample rate [Hz]")
+@click.option("--center-freq", default=None, type=float, help="Center frequency [Hz]")
+@click.option("--format", "fmt", default=None, help="Force format")
+@click.option("--nfft", default=4096, type=int, help="FFT size")
+@click.option("--waterfall/--no-waterfall", default=True, help="Show waterfall")
+def iq_spectrum_cmd(filepath, sample_rate, center_freq, fmt, nfft, waterfall):
+    """Analyze spectrum of IQ file (PSD + waterfall + peaks)."""
+    from pathlib import Path
+    from .signal.iq_loader import load_iq_file
+    from .signal.spectrum import compute_psd, compute_waterfall, find_peaks as find_spec_peaks
+
+    with console.status("[bold green]Loading IQ file..."):
+        iq = load_iq_file(Path(filepath), sample_rate=sample_rate,
+                          center_freq=center_freq, format_hint=fmt)
+
+    sr = iq.sample_rate or sample_rate
+    if not sr:
+        console.print("[red]✗ Sample rate required for raw files (--sample-rate)[/red]")
+        return
+
+    cf = iq.center_freq or center_freq
+
+    console.print(f"[bold]Spectrum Analysis[/bold]: {iq.n_samples:,} samples @ {sr/1e6:.3f} MS/s")
+
+    with console.status("[bold green]Computing PSD..."):
+        spec = compute_psd(iq.samples, sr, nfft=nfft, center_freq=cf)
+
+    peaks = find_spec_peaks(spec, min_snr_db=6.0)
+
+    console.print(f"  Noise floor: [yellow]{spec.noise_floor_db:.1f} dBFS[/yellow]")
+    console.print(f"  Peak:        [green]{spec.peak_power_db:.1f} dBFS[/green] "
+                  f"@ {spec.peak_freq_hz/1e6:.4f} MHz")
+    console.print(f"  SNR:         [cyan]{spec.snr_db:.1f} dB[/cyan]")
+    console.print(f"  RBW:         {spec.rbw_hz:.1f} Hz")
+
+    if peaks:
+        table = Table(title=f"Detected Peaks ({len(peaks)})")
+        table.add_column("#", style="dim", justify="right")
+        table.add_column("Frequency", style="cyan")
+        table.add_column("Power", style="bold")
+        table.add_column("SNR", style="green")
+        table.add_column("BW (-3dB)", style="yellow")
+
+        for i, p in enumerate(peaks[:20]):
+            table.add_row(
+                str(i + 1),
+                f"{p.freq_hz/1e6:.4f} MHz",
+                f"{p.power_db:.1f} dBFS",
+                f"{p.snr_db:.1f} dB",
+                f"{p.bandwidth_hz/1e3:.1f} kHz",
+            )
+        console.print(table)
+    else:
+        console.print("[yellow]No peaks found above threshold.[/yellow]")
+
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    if waterfall:
+        with console.status("[bold green]Computing waterfall..."):
+            wf = compute_waterfall(iq.samples, sr, nfft=min(nfft, 2048), center_freq=cf)
+
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 9), gridspec_kw={"height_ratios": [1, 2]})
+    else:
+        fig, ax1 = plt.subplots(1, 1, figsize=(14, 5))
+
+    # PSD plot
+    ax1.plot(spec.freqs_hz / 1e6, spec.power_dbfs, "b-", linewidth=0.5)
+    ax1.axhline(spec.noise_floor_db, color="orange", linestyle="--", linewidth=0.5,
+                label=f"Noise floor: {spec.noise_floor_db:.1f} dBFS")
+    for p in peaks[:10]:
+        ax1.axvline(p.freq_hz / 1e6, color="red", linestyle=":", linewidth=0.5, alpha=0.5)
+    ax1.set_ylabel("Power [dBFS]")
+    ax1.set_title(f"PSD — {filepath}")
+    ax1.legend(fontsize=8)
+    ax1.grid(True, alpha=0.3)
+    if not waterfall:
+        ax1.set_xlabel("Frequency [MHz]")
+
+    if waterfall:
+        im = ax2.pcolormesh(wf.times_s * 1000, wf.freqs_hz / 1e6, wf.power_dbfs,
+                            shading="auto", cmap="viridis")
+        ax2.set_xlabel("Time [ms]")
+        ax2.set_ylabel("Frequency [MHz]")
+        ax2.set_title("Waterfall")
+        plt.colorbar(im, ax=ax2, label="dBFS")
+
+    plt.tight_layout()
+    plt.show()
+
+
+@main.command("iq-detect")
+@click.argument("filepath", type=click.Path(exists=True))
+@click.option("--sample-rate", default=None, type=float, help="Sample rate [Hz]")
+@click.option("--center-freq", default=None, type=float, help="Center frequency [Hz]")
+@click.option("--format", "fmt", default=None, help="Force format")
+@click.option("--min-snr", default=6.0, type=float, help="Minimum SNR [dB]")
+def iq_detect_cmd(filepath, sample_rate, center_freq, fmt, min_snr):
+    """Detect and classify signals in IQ file (Starlink candidate identification)."""
+    from pathlib import Path
+    from .signal.iq_loader import load_iq_file
+    from .signal.detector import scan_for_starlink
+
+    with console.status("[bold green]Loading IQ file..."):
+        iq = load_iq_file(Path(filepath), sample_rate=sample_rate,
+                          center_freq=center_freq, format_hint=fmt)
+
+    sr = iq.sample_rate or sample_rate
+    if not sr:
+        console.print("[red]✗ Sample rate required (--sample-rate)[/red]")
+        return
+
+    cf = iq.center_freq or center_freq
+    console.print(f"[bold]Signal Detection[/bold]: {iq.n_samples:,} samples @ {sr/1e6:.3f} MS/s")
+
+    with console.status("[bold green]Scanning for signals..."):
+        result = scan_for_starlink(iq.samples, sr, center_freq=cf, min_snr_db=min_snr)
+
+    if not result.signals:
+        console.print("[yellow]No signals detected.[/yellow]")
+        return
+
+    table = Table(title=f"Detected Signals ({len(result.signals)}, "
+                        f"{result.n_candidates} Starlink candidates)")
+    table.add_column("#", style="dim", justify="right")
+    table.add_column("Freq", style="cyan")
+    table.add_column("Power", style="bold")
+    table.add_column("Drift", style="yellow")
+    table.add_column("Starlink?", justify="center")
+    table.add_column("Confidence")
+    table.add_column("Notes", style="dim")
+
+    for i, sig in enumerate(result.signals):
+        is_sl = "[green]✓[/green]" if sig.is_starlink_candidate else "[dim]—[/dim]"
+        conf_color = "green" if sig.confidence > 0.7 else "yellow" if sig.confidence > 0.4 else "red"
+        table.add_row(
+            str(i + 1),
+            f"{sig.center_freq_hz/1e6:.4f} MHz",
+            f"{sig.power_db:.1f} dB",
+            f"{sig.doppler_rate_hz_s:.0f} Hz/s",
+            is_sl,
+            f"[{conf_color}]{sig.confidence:.0%}[/{conf_color}]",
+            sig.notes[:50],
+        )
+
+    console.print(table)
+
+
 if __name__ == "__main__":
     main()

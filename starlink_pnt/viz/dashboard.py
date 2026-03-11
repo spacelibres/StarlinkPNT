@@ -17,7 +17,7 @@ from __future__ import annotations
 import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-from dash import Dash, html, dcc, Input, Output
+from dash import Dash, html, dcc, Input, Output, State
 import dash_bootstrap_components as dbc
 
 # ── colour palette (Nightfall) ─────────────────────────────────────────
@@ -596,6 +596,13 @@ def _app_layout() -> html.Div:
                                         "borderTop": f"2px solid {ACCENT}",
                                         "borderLeft": "none", "borderRight": "none",
                                         "borderBottom": "none", "padding": "10px 20px"}),
+                dcc.Tab(label="📻 Spectrum / IQ", value="tab-spectrum",
+                        style={"backgroundColor": BG, "color": TEXT_DIM, "border": "none",
+                               "padding": "10px 20px"},
+                        selected_style={"backgroundColor": CARD_BG, "color": ACCENT,
+                                        "borderTop": f"2px solid {ACCENT}",
+                                        "borderLeft": "none", "borderRight": "none",
+                                        "borderBottom": "none", "padding": "10px 20px"}),
             ], style={"marginTop": "16px"}),
             html.Div(id="tab-content"),
 
@@ -744,6 +751,59 @@ def _build_e2e_tab():
     ], className="tab-panel")
 
 
+def _build_spectrum_tab():
+    return html.Div([
+        html.Div([
+            html.H5("📻 Analiza widmowa IQ", className="card-title"),
+            html.P("Załaduj plik IQ (raw/cu8/cs8/ci16/wav/SigMF/npy) lub użyj demo.",
+                   style={"color": TEXT_DIM, "fontSize": "13px"}),
+            dbc.Row([
+                dbc.Col([
+                    dbc.Input(id="iq-file-path", type="text",
+                              placeholder="Ścieżka do pliku IQ...",
+                              style={"backgroundColor": BG, "color": TEXT, "border": f"1px solid {TEXT_DIM}"}),
+                ], width=5),
+                dbc.Col([
+                    dbc.Input(id="iq-sample-rate", type="number", value=2.4e6,
+                              placeholder="Sample rate [Hz]",
+                              style={"backgroundColor": BG, "color": TEXT, "border": f"1px solid {TEXT_DIM}"}),
+                ], width=2),
+                dbc.Col([
+                    dbc.Input(id="iq-center-freq", type="number", value=1.55e9,
+                              placeholder="Center freq [Hz]",
+                              style={"backgroundColor": BG, "color": TEXT, "border": f"1px solid {TEXT_DIM}"}),
+                ], width=2),
+                dbc.Col([
+                    dbc.Button("Analizuj", id="btn-analyze-iq", color="primary",
+                               className="w-100"),
+                ], width=1),
+                dbc.Col([
+                    dbc.Button("Demo", id="btn-demo-iq", color="secondary",
+                               className="w-100"),
+                ], width=1),
+            ], className="mb-3"),
+        ], className="graph-card", style={"padding": "16px"}),
+
+        dbc.Row([
+            dbc.Col([
+                html.Div(_graph("fig-spectrum-psd", "350px"), className="graph-card"),
+            ], width=6),
+            dbc.Col([
+                html.Div(_graph("fig-spectrum-waterfall", "350px"), className="graph-card"),
+            ], width=6),
+        ]),
+        dbc.Row([
+            dbc.Col([
+                html.Div(_graph("fig-spectrum-time", "300px"), className="graph-card"),
+            ], width=6),
+            dbc.Col([
+                html.Div(id="spectrum-info-panel", className="graph-card",
+                         style={"padding": "16px", "minHeight": "300px"}),
+            ], width=6),
+        ]),
+    ], className="tab-panel")
+
+
 # ── precompute all simulation data at startup ─────────────────────────
 
 def _compute_all() -> dict:
@@ -830,6 +890,8 @@ def create_app() -> Dash:
             return _build_phase_tab()
         if tab == "tab-e2e":
             return _build_e2e_tab()
+        if tab == "tab-spectrum":
+            return _build_spectrum_tab()
         return html.Div()
 
     # Overview tab graphs
@@ -919,6 +981,147 @@ def create_app() -> Dash:
         if tab != "tab-e2e":
             return go.Figure()
         return _fig_e2e_pipeline(data["e2e"])
+
+    # ── Spectrum / IQ tab callbacks ───────────────────────────────────
+
+    def _load_iq_for_analysis(filepath, sample_rate, center_freq):
+        """Load IQ file or generate demo data."""
+        if filepath:
+            from pathlib import Path
+            from ..signal.iq_loader import load_iq_file
+            iq_data = load_iq_file(Path(filepath), sample_rate=sample_rate,
+                                   center_freq=center_freq)
+            return iq_data.samples, iq_data.sample_rate or sample_rate, iq_data.center_freq or center_freq
+        return None, sample_rate, center_freq
+
+    def _make_demo_iq(sample_rate):
+        """Generate demo IQ with multiple tones."""
+        rng = np.random.default_rng(42)
+        dur = 0.05  # 50 ms
+        n = int(dur * sample_rate)
+        t = np.arange(n) / sample_rate
+        sig = np.zeros(n, dtype=np.complex128)
+        # Multiple tones simulating signals at different offsets
+        for f_off, amp in [(-400e3, 0.8), (150e3, 1.0), (600e3, 0.5), (-100e3, 0.3)]:
+            sig += amp * np.exp(1j * 2 * np.pi * f_off * t)
+            # Add slow drift to some
+            if abs(f_off) > 200e3:
+                sig += amp * 0.3 * np.exp(1j * 2 * np.pi * (f_off + 50e3 * t / dur) * t)
+        noise = np.sqrt(0.01) * (rng.standard_normal(n) + 1j * rng.standard_normal(n))
+        return (sig + noise).astype(np.complex64)
+
+    @app.callback(
+        [Output("fig-spectrum-psd", "figure"),
+         Output("fig-spectrum-waterfall", "figure"),
+         Output("fig-spectrum-time", "figure"),
+         Output("spectrum-info-panel", "children")],
+        [Input("btn-analyze-iq", "n_clicks"),
+         Input("btn-demo-iq", "n_clicks")],
+        [State("iq-file-path", "value"),
+         State("iq-sample-rate", "value"),
+         State("iq-center-freq", "value")],
+        prevent_initial_call=True,
+    )
+    def update_spectrum(n_analyze, n_demo, filepath, sample_rate, center_freq):
+        from dash import ctx
+        from ..signal.spectrum import compute_psd, compute_waterfall, find_peaks as find_spec_peaks
+
+        sample_rate = float(sample_rate or 2.4e6)
+        center_freq = float(center_freq or 0)
+
+        triggered = ctx.triggered_id
+        iq = None
+
+        if triggered == "btn-demo-iq":
+            iq = _make_demo_iq(sample_rate)
+        elif triggered == "btn-analyze-iq" and filepath:
+            try:
+                iq, sample_rate, center_freq = _load_iq_for_analysis(
+                    filepath, sample_rate, center_freq)
+            except Exception as e:
+                err_div = html.Div([
+                    html.H5("❌ Błąd", style={"color": ERR}),
+                    html.P(str(e), style={"color": TEXT_DIM}),
+                ])
+                return go.Figure(), go.Figure(), go.Figure(), err_div
+
+        if iq is None:
+            empty = go.Figure()
+            empty.update_layout(**PLOTLY_TEMPLATE["layout"])
+            return empty, empty, empty, html.Div("Brak danych")
+
+        cf = center_freq if center_freq else None
+
+        # PSD
+        spec = compute_psd(iq, sample_rate, nfft=4096, center_freq=cf)
+        fig_psd = go.Figure()
+        fig_psd.add_trace(go.Scatter(
+            x=spec.freqs_hz / 1e6, y=spec.power_dbfs,
+            mode="lines", line=dict(color=ACCENT, width=1),
+            name="PSD",
+        ))
+        fig_psd.add_hline(y=spec.noise_floor_db, line=dict(color=WARN, dash="dot", width=1),
+                          annotation_text=f"Noise floor: {spec.noise_floor_db:.1f} dB")
+        fig_psd.update_layout(**PLOTLY_TEMPLATE["layout"],
+                              title="Power Spectral Density",
+                              xaxis_title="Frequency [MHz]", yaxis_title="Power [dBFS]")
+
+        # Waterfall
+        wf = compute_waterfall(iq, sample_rate, nfft=2048, center_freq=cf)
+        fig_wf = go.Figure(data=go.Heatmap(
+            x=wf.times_s * 1000, y=wf.freqs_hz / 1e6, z=wf.power_dbfs,
+            colorscale="Viridis", colorbar=dict(title="dBFS"),
+        ))
+        fig_wf.update_layout(**PLOTLY_TEMPLATE["layout"],
+                             title="Waterfall",
+                             xaxis_title="Time [ms]", yaxis_title="Frequency [MHz]")
+
+        # Time domain (amplitude)
+        max_pts = 10000
+        step = max(1, len(iq) // max_pts)
+        t_ms = np.arange(0, len(iq), step) / sample_rate * 1000
+        amp = np.abs(iq[::step])
+        fig_time = go.Figure()
+        fig_time.add_trace(go.Scatter(
+            x=t_ms, y=amp,
+            mode="lines", line=dict(color=ACCENT3, width=1),
+            name="|IQ|",
+        ))
+        fig_time.update_layout(**PLOTLY_TEMPLATE["layout"],
+                               title="Time Domain (Amplitude)",
+                               xaxis_title="Time [ms]", yaxis_title="Amplitude")
+
+        # Peaks table
+        peaks = find_spec_peaks(spec, min_snr_db=6.0)
+        peak_rows = []
+        for i, p in enumerate(peaks[:15]):
+            peak_rows.append(html.Tr([
+                html.Td(f"{i+1}", style={"color": TEXT_DIM}),
+                html.Td(f"{p.freq_hz/1e6:.4f} MHz", style={"color": ACCENT}),
+                html.Td(f"{p.power_db:.1f} dB"),
+                html.Td(f"{p.snr_db:.1f} dB", style={"color": ACCENT3}),
+                html.Td(f"{p.bandwidth_hz/1e3:.1f} kHz"),
+            ]))
+
+        info = html.Div([
+            html.H5(f"Analiza — {len(iq):,} próbek", style={"color": ACCENT}),
+            html.P(f"Fs: {sample_rate/1e6:.3f} MS/s | "
+                   f"Czas: {len(iq)/sample_rate*1000:.1f} ms | "
+                   f"RBW: {spec.rbw_hz:.0f} Hz | "
+                   f"Noise floor: {spec.noise_floor_db:.1f} dBFS",
+                   style={"color": TEXT_DIM, "fontSize": "13px"}),
+            html.H6(f"Znalezione piki: {len(peaks)}", className="mt-2"),
+            dbc.Table([
+                html.Thead(html.Tr([
+                    html.Th("#"), html.Th("Freq"), html.Th("Power"),
+                    html.Th("SNR"), html.Th("BW (-3dB)"),
+                ])),
+                html.Tbody(peak_rows),
+            ], bordered=False, dark=True, hover=True, size="sm",
+               style={"fontSize": "12px"}) if peak_rows else html.P("Brak pików powyżej progu"),
+        ])
+
+        return fig_psd, fig_wf, fig_time, info
 
     return app
 
