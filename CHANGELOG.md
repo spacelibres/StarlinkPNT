@@ -56,3 +56,11 @@ All notable changes to Starlink LEO-PNT are documented here.
 - 4 new CLI commands: `iq-info`, `iq-convert`, `iq-spectrum`, `iq-detect` (22 total)
 - Hardware purchasing guide (`docs/hardware-guide.md`): 3-stage plan from tests to production
 - 62 new tests (391 total, all passing)
+
+**Phase 6 — Live capture & recording pipeline**
+- Recording manager: single/multi-capture sessions with SigMF output and session manifests
+- Pass scheduler: auto-trigger IQ recording based on Starlink pass predictions (merge overlapping windows)
+- Signal database: SQLite storage for detection results (recordings, signals, queries, CSV export)
+- Batch processor: scan directory of IQ files → detect signals → store in database
+- 7 new CLI commands: `record`, `record-session`, `schedule`, `batch-analyze`, `signal-db`, `list-sessions` (29 total)
+- 58 new tests (449 total, all passing)

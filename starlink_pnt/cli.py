@@ -1048,5 +1048,292 @@ def iq_detect_cmd(filepath, sample_rate, center_freq, fmt, min_snr):
     console.print(table)
 
 
+# ---------------------------------------------------------------------------
+# Recording & scheduling
+# ---------------------------------------------------------------------------
+
+
+@main.command("record")
+@click.option("--freq", default=1.55e9, type=float, help="Center frequency [Hz]")
+@click.option("--rate", default=2.4e6, type=float, help="Sample rate [Hz]")
+@click.option("--gain", default=40.0, type=float, help="Gain [dB]")
+@click.option("--duration", default=1.0, type=float, help="Duration [s]")
+@click.option("--station", default="station_a", help="Station name")
+@click.option("--output-dir", default="recordings", type=click.Path(), help="Output dir")
+@click.option("--description", default="", help="Recording description")
+def record_cmd(freq, rate, gain, duration, station, output_dir, description):
+    """Record a single IQ capture and save as SigMF."""
+    from pathlib import Path
+    from .signal.sdr_capture import CaptureConfig
+    from .signal.recording import record_single
+
+    cfg = CaptureConfig(
+        center_freq_hz=freq, sample_rate_hz=rate,
+        gain_db=gain, duration_s=duration, station_name=station,
+    )
+
+    console.print(f"[bold]Recording[/bold] {duration}s @ {rate/1e6:.1f} MS/s, "
+                  f"{freq/1e6:.1f} MHz, gain {gain} dB")
+
+    with console.status("[bold green]Capturing..."):
+        result = record_single(cfg, output_dir=Path(output_dir), description=description)
+
+    console.print(f"[green]✓[/green] Saved {result.n_samples:,} samples "
+                  f"({result.file_size_mb:.1f} MB)")
+    console.print(f"  Meta: {result.sigmf_meta_path}")
+    console.print(f"  Data: {result.sigmf_data_path}")
+
+
+@main.command("record-session")
+@click.option("--freq", default=1.55e9, type=float, help="Center frequency [Hz]")
+@click.option("--rate", default=2.4e6, type=float, help="Sample rate [Hz]")
+@click.option("--gain", default=40.0, type=float, help="Gain [dB]")
+@click.option("--duration", default=1.0, type=float, help="Duration per capture [s]")
+@click.option("--station", default="station_a", help="Station name")
+@click.option("--captures", default=5, type=int, help="Number of captures")
+@click.option("--interval", default=2.0, type=float, help="Interval between captures [s]")
+@click.option("--output-dir", default="recordings", type=click.Path(), help="Output dir")
+@click.option("--max-size", default=0.0, type=float, help="Max cumulative size [MB] (0=unlimited)")
+@click.option("--notes", default="", help="Session notes")
+def record_session_cmd(freq, rate, gain, duration, station, captures, interval,
+                       output_dir, max_size, notes):
+    """Run a multi-capture recording session."""
+    from pathlib import Path
+    from .signal.sdr_capture import CaptureConfig
+    from .signal.recording import record_session
+
+    cfg = CaptureConfig(
+        center_freq_hz=freq, sample_rate_hz=rate,
+        gain_db=gain, duration_s=duration, station_name=station,
+    )
+
+    console.print(f"[bold]Session[/bold]: {captures} × {duration}s, interval {interval}s")
+
+    session = record_session(
+        cfg, n_captures=captures, interval_s=interval,
+        output_dir=Path(output_dir), notes=notes,
+        max_file_size_mb=max_size,
+    )
+
+    console.print(f"[green]✓[/green] Session {session.session_id}: "
+                  f"{len(session.recordings)} recordings, "
+                  f"{session.total_samples:,} samples, "
+                  f"{session.total_duration_s:.1f}s total")
+
+
+@main.command("schedule")
+@click.option("--lat", required=True, type=float, help="Station latitude [deg]")
+@click.option("--lon", required=True, type=float, help="Station longitude [deg]")
+@click.option("--alt", default=0.0, type=float, help="Station altitude [m]")
+@click.option("--hours", default=6.0, type=float, help="Planning window [hours]")
+@click.option("--min-elev", default=20.0, type=float, help="Minimum elevation [deg]")
+@click.option("--freq", default=1.55e9, type=float, help="Center frequency [Hz]")
+@click.option("--rate", default=2.4e6, type=float, help="Sample rate [Hz]")
+@click.option("--gain", default=40.0, type=float, help="Gain [dB]")
+@click.option("--station", default="station_a", help="Station name")
+@click.option("--output-dir", default="recordings", type=click.Path(), help="Output dir")
+@click.option("--dry-run", is_flag=True, help="Plan only, don't record")
+def schedule_cmd(lat, lon, alt, hours, min_elev, freq, rate, gain,
+                 station, output_dir, dry_run):
+    """Auto-record IQ captures based on Starlink pass predictions."""
+    from pathlib import Path
+    from .signal.sdr_capture import CaptureConfig
+    from .signal.scheduler import SchedulerConfig, plan_schedule, run_schedule, schedule_summary
+
+    cap_cfg = CaptureConfig(
+        center_freq_hz=freq, sample_rate_hz=rate,
+        gain_db=gain, station_name=station,
+    )
+    sched_cfg = SchedulerConfig(
+        lat_deg=lat, lon_deg=lon, alt_m=alt,
+        min_elevation_deg=min_elev,
+        capture_config=cap_cfg,
+        output_dir=Path(output_dir),
+    )
+
+    with console.status("[bold green]Planning schedule..."):
+        schedule = plan_schedule(sched_cfg, hours=hours)
+
+    if not schedule:
+        console.print("[yellow]No passes found — nothing to schedule.[/yellow]")
+        return
+
+    console.print(schedule_summary(schedule))
+
+    if dry_run:
+        console.print("[yellow]Dry run — no recordings started.[/yellow]")
+        return
+
+    console.print(f"\n[bold]Starting scheduled recording ({len(schedule)} windows)...[/bold]")
+    run_schedule(schedule, sched_cfg)
+    console.print(schedule_summary(schedule))
+
+
+@main.command("batch-analyze")
+@click.argument("directory", type=click.Path(exists=True))
+@click.option("--sample-rate", default=None, type=float, help="Default sample rate [Hz]")
+@click.option("--center-freq", default=None, type=float, help="Default center frequency [Hz]")
+@click.option("--min-snr", default=6.0, type=float, help="Minimum SNR [dB]")
+@click.option("--db", "db_path", default=None, type=click.Path(), help="Signal database path")
+def batch_analyze_cmd(directory, sample_rate, center_freq, min_snr, db_path):
+    """Batch-analyze all IQ files in a directory."""
+    from pathlib import Path
+    from .signal.batch import batch_analyze, find_iq_files
+    from .signal.signal_db import SignalDatabase
+
+    files = find_iq_files(Path(directory))
+    console.print(f"[bold]Batch Analysis[/bold]: {len(files)} IQ files in {directory}")
+
+    if not files:
+        console.print("[yellow]No IQ files found.[/yellow]")
+        return
+
+    db = SignalDatabase(Path(db_path)) if db_path else None
+
+    with console.status("[bold green]Analysing..."):
+        result = batch_analyze(
+            Path(directory), db=db,
+            sample_rate=sample_rate, center_freq=center_freq,
+            min_snr_db=min_snr,
+        )
+
+    if db:
+        db.close()
+
+    table = Table(title=f"Batch Results ({result.processed}/{result.total_files} files)")
+    table.add_column("File", style="cyan")
+    table.add_column("Signals", justify="right")
+    table.add_column("Starlink", justify="right", style="green")
+    table.add_column("Noise floor", justify="right")
+
+    for r in result.results:
+        table.add_row(
+            Path(r["file"]).name,
+            str(r["n_signals"]),
+            str(r["n_starlink"]),
+            f"{r['noise_floor_db']:.1f} dB",
+        )
+    console.print(table)
+
+    console.print(f"\n[bold]Summary[/bold]: {result.total_signals} signals "
+                  f"({result.total_starlink} Starlink), "
+                  f"{result.errors} errors, {result.skipped} skipped")
+    if db_path:
+        console.print(f"Results saved to database: {db_path}")
+
+
+@main.command("signal-db")
+@click.option("--db", "db_path", default="recordings/signals.db",
+              type=click.Path(), help="Database path")
+@click.option("--stats", is_flag=True, help="Show database statistics")
+@click.option("--list-recordings", "list_recs", is_flag=True, help="List recordings")
+@click.option("--starlink-only", is_flag=True, help="Filter to Starlink candidates")
+@click.option("--export-csv", "csv_path", default=None, type=click.Path(),
+              help="Export signals to CSV")
+@click.option("--limit", default=50, type=int, help="Max results")
+def signal_db_cmd(db_path, stats, list_recs, starlink_only, csv_path, limit):
+    """Query and export the signal detection database."""
+    from pathlib import Path
+    from .signal.signal_db import SignalDatabase
+
+    db = SignalDatabase(Path(db_path))
+
+    if stats:
+        s = db.get_stats()
+        table = Table(title="Signal Database Statistics")
+        table.add_column("Metric", style="cyan")
+        table.add_column("Value", style="bold")
+        for k, v in s.items():
+            table.add_row(k.replace("_", " ").title(), str(v))
+        console.print(table)
+
+    elif csv_path:
+        n = db.export_csv(Path(csv_path))
+        console.print(f"[green]✓[/green] Exported {n} signals to {csv_path}")
+
+    elif list_recs:
+        recs = db.get_recordings(limit=limit, starlink_only=starlink_only)
+        if not recs:
+            console.print("[yellow]No recordings in database.[/yellow]")
+        else:
+            table = Table(title=f"Recordings ({len(recs)})")
+            table.add_column("#", style="dim", justify="right")
+            table.add_column("File", style="cyan")
+            table.add_column("Signals", justify="right")
+            table.add_column("Starlink", justify="right", style="green")
+            table.add_column("Analyzed", style="dim")
+            for r in recs:
+                table.add_row(
+                    str(r["id"]),
+                    Path(r["file_path"]).name,
+                    str(r["n_signals"]),
+                    str(r["n_starlink"]),
+                    r["analyzed_at"][:19],
+                )
+            console.print(table)
+
+    else:
+        signals = db.get_signals(starlink_only=starlink_only, limit=limit)
+        if not signals:
+            console.print("[yellow]No signals in database.[/yellow]")
+        else:
+            table = Table(title=f"Detected Signals ({len(signals)})")
+            table.add_column("#", style="dim", justify="right")
+            table.add_column("Freq", style="cyan")
+            table.add_column("Power", style="bold")
+            table.add_column("SNR")
+            table.add_column("Starlink?", justify="center")
+            table.add_column("Confidence")
+            for s in signals:
+                is_sl = "[green]✓[/green]" if s["is_starlink_candidate"] else "[dim]—[/dim]"
+                table.add_row(
+                    str(s["id"]),
+                    f"{s['center_freq_hz']/1e6:.4f} MHz",
+                    f"{s['power_db']:.1f} dB",
+                    f"{s['snr_db']:.1f} dB",
+                    is_sl,
+                    f"{s['confidence']:.0%}",
+                )
+            console.print(table)
+
+    db.close()
+
+
+@main.command("list-sessions")
+@click.option("--dir", "rec_dir", default="recordings", type=click.Path(),
+              help="Recordings directory")
+def list_sessions_cmd(rec_dir):
+    """List recording sessions."""
+    from pathlib import Path
+    from .signal.recording import list_sessions
+
+    sessions = list_sessions(Path(rec_dir))
+    if not sessions:
+        console.print("[yellow]No sessions found.[/yellow]")
+        return
+
+    table = Table(title=f"Recording Sessions ({len(sessions)})")
+    table.add_column("Session", style="cyan")
+    table.add_column("Start", style="dim")
+    table.add_column("Station")
+    table.add_column("Freq", justify="right")
+    table.add_column("Recordings", justify="right")
+    table.add_column("Duration", justify="right")
+    table.add_column("Notes", style="dim")
+
+    for s in sessions:
+        table.add_row(
+            s.session_id,
+            s.start_time[:19],
+            s.station_name,
+            f"{s.center_freq_hz/1e6:.1f} MHz",
+            str(len(s.recordings)),
+            f"{s.total_duration_s:.1f}s",
+            s.notes[:40],
+        )
+
+    console.print(table)
+
+
 if __name__ == "__main__":
     main()

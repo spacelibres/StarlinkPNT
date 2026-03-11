@@ -41,16 +41,26 @@ flowchart LR
         DOP_P[Doppler Prediction]
     end
 
+    subgraph Recording
+        REC[Recording Manager]
+        SCHED[Pass Scheduler]
+        BATCH[Batch Processor]
+        SDB[Signal Database]
+    end
+
     subgraph Output
         DASH[Web Dashboard]
         ANIM[3-D Globe Animation]
-        CLI[CLI 18 commands]
+        CLI[CLI 29 commands]
         MC[Monte Carlo Analysis]
     end
 
     SDR --> IQ --> CORR --> TDOA
     IQ --> OFDM
     IQ --> DOP_EX
+    SDR --> REC --> SDB
+    PASS --> SCHED --> REC
+    BATCH --> SDB
     TLE --> PROP --> PASS
     PROP --> DOP_P
     DISH --> DASH
@@ -65,6 +75,7 @@ flowchart LR
     EKF --> DASH
     EKF --> CLI
     MC --> DASH
+    SDB --> DASH
 ```
 
 ## Architecture
@@ -86,6 +97,10 @@ starlink_pnt/
 │   ├── iq_loader.py         # Multi-format IQ loader (cu8/cs8/ci16/cf32/WAV/SigMF/npy)
 │   ├── spectrum.py          # Spectrum analysis (Welch PSD, waterfall, peak detection)
 │   ├── detector.py          # Starlink signal detector (Doppler tracking, classification)
+│   ├── recording.py         # Recording manager (session capture + SigMF)
+│   ├── scheduler.py         # Pass-based auto-recording scheduler
+│   ├── signal_db.py         # SQLite signal detection database
+│   ├── batch.py             # Batch IQ file analysis + DB storage
 │   ├── doppler_extract.py   # FFT & PLL Doppler extraction
 │   ├── ofdm_analysis.py     # Blind CP/subcarrier/frame detection
 │   └── sdr_capture.py       # RTL-SDR IQ capture interface
@@ -117,7 +132,7 @@ starlink_pnt/
 ├── data/                    # Runtime data
 │   ├── geo/                 # Natural Earth coastline GeoJSON
 │   └── tle/                 # Cached TLE files
-└── cli.py                   # Click CLI (22 commands)
+└── cli.py                   # Click CLI (29 commands)
 ```
 
 ## Quick Start
@@ -171,6 +186,26 @@ slpnt iq-convert recording.cu8 output.sigmf --rate 2.4e6
 # IQ capture (SDR or simulated)
 slpnt iq-capture --mode sim --duration 1.0
 
+# Record single capture → SigMF
+slpnt record --duration 2 --freq 1.55e9 --rate 2.4e6
+
+# Multi-capture recording session
+slpnt record-session --captures 10 --interval 5 --duration 1
+
+# Auto-schedule recording based on pass predictions
+slpnt schedule --lat 52.0 --lon 21.0 --hours 6 --dry-run
+
+# Batch-analyze a folder of IQ files
+slpnt batch-analyze recordings/ --sample-rate 2.4e6 --db recordings/signals.db
+
+# Query the signal database
+slpnt signal-db --stats
+slpnt signal-db --list-recordings --starlink-only
+slpnt signal-db --export-csv signals.csv
+
+# List recording sessions
+slpnt list-sessions --dir recordings/
+
 # Dish telemetry (requires Starlink local network)
 slpnt dish-log --duration 60
 
@@ -222,7 +257,7 @@ slpnt animation --frames 240 --save constellation.html
 | TDOA (12 sats, 5 ns noise) | **1.21 m** 3D error |
 | Constellation clock (100 sats) | **σ = 0.101 ns** (3 cm) |
 | EKF convergence (10 sats, 60 epochs) | **1.37 m** final error |
-| Test suite | **391 tests**, all passing |
+| Test suite | **449 tests**, all passing |
 
 ## Accuracy Chain (Theoretical)
 
