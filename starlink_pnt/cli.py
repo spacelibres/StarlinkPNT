@@ -1335,5 +1335,111 @@ def list_sessions_cmd(rec_dir):
     console.print(table)
 
 
+# ---------------------------------------------------------------------------
+# Live Monitor & Signal Quality  (Phase 7)
+# ---------------------------------------------------------------------------
+
+@main.command("monitor")
+@click.option("--freq", default=1.55e9, type=float, help="Center frequency [Hz]")
+@click.option("--rate", default=2.4e6, type=float, help="Sample rate [Hz]")
+@click.option("--gain", default=40.0, type=float, help="Gain [dB]")
+@click.option("--interval", default=1.0, type=float, help="Update interval [s]")
+@click.option("--duration", default=0, type=float, help="Duration in seconds (0=infinite)")
+@click.option("--nfft", default=4096, type=int, help="FFT size")
+@click.option("--quiet", is_flag=True, help="Suppress per-snapshot output")
+def monitor_cmd(freq, rate, gain, interval, duration, nfft, quiet):
+    """Run live spectrum monitor (Ctrl+C to stop)."""
+    from .signal.sdr_capture import CaptureConfig
+    from .signal.monitor import MonitorConfig, run_monitor_cli
+
+    cap = CaptureConfig(center_freq_hz=freq, sample_rate_hz=rate, gain_db=gain, duration_s=0.05)
+    cfg = MonitorConfig(capture_config=cap, update_interval_s=interval, nfft=nfft)
+
+    if not quiet:
+        console.print(f"[cyan]Monitor:[/cyan] freq={freq/1e6:.1f} MHz, rate={rate/1e6:.1f} MS/s, "
+                      f"interval={interval}s")
+
+    snapshots = run_monitor_cli(cfg, duration_s=duration, quiet=quiet)
+    console.print(f"\n[green]Collected {len(snapshots)} snapshots.[/green]")
+
+    if snapshots:
+        last = snapshots[-1]
+        table = Table(title="Last Snapshot")
+        table.add_column("Metric", style="cyan")
+        table.add_column("Value", justify="right")
+        table.add_row("Noise floor", f"{last.noise_floor_db:.1f} dB")
+        table.add_row("Peak power", f"{last.peak_power_db:.1f} dB")
+        table.add_row("SNR", f"{last.snr_db:.1f} dB")
+        table.add_row("Peaks", str(len(last.peaks)))
+        if last.detection:
+            table.add_row("Signals", str(len(last.detection.signals)))
+            n_sl = sum(1 for s in last.detection.signals if s.is_starlink_candidate)
+            table.add_row("Starlink", str(n_sl))
+        console.print(table)
+
+
+@main.command("quality")
+@click.argument("filepath", type=click.Path(exists=True))
+@click.option("--rate", "sample_rate", default=2.4e6, type=float, help="Sample rate [Hz]")
+@click.option("--fmt", default=None, help="IQ format override (e.g. cf32, ci16)")
+@click.option("--center-freq", default=None, type=float, help="Center frequency [Hz]")
+@click.option("--no-evm", is_flag=True, help="Skip EVM computation")
+@click.option("--nfft", default=4096, type=int, help="FFT size")
+def quality_cmd(filepath, sample_rate, fmt, center_freq, no_evm, nfft):
+    """Analyze signal quality of an IQ file."""
+    from pathlib import Path
+    from .signal.iq_loader import load_iq_file
+    from .signal.quality import quality_report
+
+    console.print(f"[cyan]Analyzing:[/cyan] {filepath}")
+    iq_data = load_iq_file(
+        Path(filepath), sample_rate=sample_rate,
+        format_hint=fmt, center_freq_hz=center_freq,
+    )
+    sr = iq_data.sample_rate or sample_rate
+    report = quality_report(iq_data.samples, sr, compute_evm_flag=not no_evm, nfft=nfft)
+
+    # IQ Statistics
+    iq = report.iq_stats
+    tbl = Table(title=f"Signal Quality — {Path(filepath).name}")
+    tbl.add_column("Metric", style="cyan")
+    tbl.add_column("Value", justify="right")
+    tbl.add_row("Samples", str(iq.n_samples))
+    tbl.add_row("Mean power", f"{iq.mean_power_dbfs:.1f} dBFS")
+    tbl.add_row("Peak power", f"{iq.peak_power_dbfs:.1f} dBFS")
+    tbl.add_row("Crest factor", f"{iq.crest_factor_db:.1f} dB")
+    tbl.add_row("DC offset I", f"{iq.dc_offset_i:.6f}")
+    tbl.add_row("DC offset Q", f"{iq.dc_offset_q:.6f}")
+    tbl.add_row("I/Q imbalance", f"{iq.iq_imbalance:.4f}")
+    tbl.add_row("Phase error", f"{iq.iq_phase_error_deg:.3f}°")
+    tbl.add_row("Clipping ratio", f"{iq.clipping_ratio:.4%}")
+    console.print(tbl)
+
+    # Spectral Quality
+    sp = report.spectral
+    tbl2 = Table(title="Spectral Quality")
+    tbl2.add_column("Metric", style="cyan")
+    tbl2.add_column("Value", justify="right")
+    tbl2.add_row("Noise floor", f"{sp.noise_floor_db:.1f} dB")
+    tbl2.add_row("Peak SNR", f"{sp.peak_snr_db:.1f} dB")
+    tbl2.add_row("SFDR", f"{sp.spurious_free_dynamic_range_db:.1f} dB")
+    tbl2.add_row("OBW (99%)", f"{sp.occupied_bandwidth_hz/1e3:.1f} kHz")
+    tbl2.add_row("Channel power", f"{sp.channel_power_db:.1f} dB")
+    tbl2.add_row("Spectral flatness", f"{sp.spectral_flatness:.4f}")
+    console.print(tbl2)
+
+    # EVM
+    if report.evm:
+        e = report.evm
+        tbl3 = Table(title="EVM (Error Vector Magnitude)")
+        tbl3.add_column("Metric", style="cyan")
+        tbl3.add_column("Value", justify="right")
+        tbl3.add_row("EVM RMS", f"{e.evm_rms_percent:.1f}%")
+        tbl3.add_row("EVM Peak", f"{e.evm_peak_percent:.1f}%")
+        tbl3.add_row("EVM [dB]", f"{e.evm_db:.1f} dB")
+        tbl3.add_row("Symbols", str(e.n_symbols))
+        console.print(tbl3)
+
+
 if __name__ == "__main__":
     main()

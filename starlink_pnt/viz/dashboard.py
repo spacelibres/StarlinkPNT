@@ -603,6 +603,20 @@ def _app_layout() -> html.Div:
                                         "borderTop": f"2px solid {ACCENT}",
                                         "borderLeft": "none", "borderRight": "none",
                                         "borderBottom": "none", "padding": "10px 20px"}),
+                dcc.Tab(label="🔴 Live Monitor", value="tab-live",
+                        style={"backgroundColor": BG, "color": TEXT_DIM, "border": "none",
+                               "padding": "10px 20px"},
+                        selected_style={"backgroundColor": CARD_BG, "color": ACCENT,
+                                        "borderTop": f"2px solid {ACCENT}",
+                                        "borderLeft": "none", "borderRight": "none",
+                                        "borderBottom": "none", "padding": "10px 20px"}),
+                dcc.Tab(label="📈 Jakość sygnału", value="tab-quality",
+                        style={"backgroundColor": BG, "color": TEXT_DIM, "border": "none",
+                               "padding": "10px 20px"},
+                        selected_style={"backgroundColor": CARD_BG, "color": ACCENT,
+                                        "borderTop": f"2px solid {ACCENT}",
+                                        "borderLeft": "none", "borderRight": "none",
+                                        "borderBottom": "none", "padding": "10px 20px"}),
             ], style={"marginTop": "16px"}),
             html.Div(id="tab-content"),
 
@@ -804,6 +818,110 @@ def _build_spectrum_tab():
     ], className="tab-panel")
 
 
+def _build_live_tab():
+    """Build the live spectrum monitor tab."""
+    return html.Div([
+        html.Div([
+            html.H5("🔴 Live Spectrum Monitor", className="card-title"),
+            html.P("Monitorowanie widma w czasie rzeczywistym z SDR.",
+                   style={"color": TEXT_DIM, "fontSize": "13px"}),
+            dbc.Row([
+                dbc.Col([
+                    dbc.Input(id="live-freq", type="number", value=1.55e9,
+                              placeholder="Center freq [Hz]",
+                              style={"backgroundColor": BG, "color": TEXT, "border": f"1px solid {TEXT_DIM}"}),
+                ], width=2),
+                dbc.Col([
+                    dbc.Input(id="live-rate", type="number", value=2.4e6,
+                              placeholder="Sample rate [Hz]",
+                              style={"backgroundColor": BG, "color": TEXT, "border": f"1px solid {TEXT_DIM}"}),
+                ], width=2),
+                dbc.Col([
+                    dbc.Input(id="live-gain", type="number", value=40.0,
+                              placeholder="Gain [dB]",
+                              style={"backgroundColor": BG, "color": TEXT, "border": f"1px solid {TEXT_DIM}"}),
+                ], width=1),
+                dbc.Col([
+                    dbc.Input(id="live-interval", type="number", value=1.0,
+                              placeholder="Interval [s]",
+                              style={"backgroundColor": BG, "color": TEXT, "border": f"1px solid {TEXT_DIM}"}),
+                ], width=1),
+                dbc.Col([
+                    dbc.Button("▶ Start", id="btn-live-start", color="success",
+                               className="w-100"),
+                ], width=1),
+                dbc.Col([
+                    dbc.Button("⏹ Stop", id="btn-live-stop", color="danger",
+                               className="w-100"),
+                ], width=1),
+                dbc.Col([
+                    dbc.Button("Demo", id="btn-live-demo", color="secondary",
+                               className="w-100"),
+                ], width=1),
+            ], className="mb-3"),
+        ], className="graph-card", style={"padding": "16px"}),
+
+        # KPI row
+        dbc.Row(id="live-kpi-row", className="g-3 mb-3"),
+
+        # Graphs
+        dbc.Row([
+            dbc.Col(html.Div(_graph("fig-live-psd", "350px"), className="graph-card"), width=6),
+            dbc.Col(html.Div(_graph("fig-live-waterfall", "350px"), className="graph-card"), width=6),
+        ]),
+        dbc.Row([
+            dbc.Col(html.Div(_graph("fig-live-history", "300px"), className="graph-card"), width=6),
+            dbc.Col(html.Div(id="live-detection-panel", className="graph-card",
+                             style={"padding": "16px", "minHeight": "300px"}), width=6),
+        ]),
+
+        # Auto-refresh timer (hidden)
+        dcc.Interval(id="live-interval-timer", interval=2000, disabled=True),
+        dcc.Store(id="live-monitor-state", data={"running": False}),
+    ], className="tab-panel")
+
+
+def _build_quality_tab():
+    """Build the signal quality metrics tab."""
+    return html.Div([
+        html.Div([
+            html.H5("📈 Metryki jakości sygnału", className="card-title"),
+            html.P("Analiza EVM, I/Q, SFDR i parametrów widmowych.",
+                   style={"color": TEXT_DIM, "fontSize": "13px"}),
+            dbc.Row([
+                dbc.Col([
+                    dbc.Input(id="qual-file-path", type="text",
+                              placeholder="Ścieżka do pliku IQ...",
+                              style={"backgroundColor": BG, "color": TEXT, "border": f"1px solid {TEXT_DIM}"}),
+                ], width=5),
+                dbc.Col([
+                    dbc.Input(id="qual-sample-rate", type="number", value=2.4e6,
+                              placeholder="Sample rate [Hz]",
+                              style={"backgroundColor": BG, "color": TEXT, "border": f"1px solid {TEXT_DIM}"}),
+                ], width=2),
+                dbc.Col([
+                    dbc.Button("Analizuj", id="btn-quality-analyze", color="primary",
+                               className="w-100"),
+                ], width=1),
+                dbc.Col([
+                    dbc.Button("Demo", id="btn-quality-demo", color="secondary",
+                               className="w-100"),
+                ], width=1),
+            ], className="mb-3"),
+        ], className="graph-card", style={"padding": "16px"}),
+
+        # KPI row
+        dbc.Row(id="quality-kpi-row", className="g-3 mb-3"),
+
+        dbc.Row([
+            dbc.Col(html.Div(_graph("fig-quality-constellation", "350px"), className="graph-card"), width=4),
+            dbc.Col(html.Div(_graph("fig-quality-iq-hist", "350px"), className="graph-card"), width=4),
+            dbc.Col(html.Div(id="quality-metrics-panel", className="graph-card",
+                             style={"padding": "16px", "minHeight": "350px"}), width=4),
+        ]),
+    ], className="tab-panel")
+
+
 # ── precompute all simulation data at startup ─────────────────────────
 
 def _compute_all() -> dict:
@@ -892,6 +1010,10 @@ def create_app() -> Dash:
             return _build_e2e_tab()
         if tab == "tab-spectrum":
             return _build_spectrum_tab()
+        if tab == "tab-live":
+            return _build_live_tab()
+        if tab == "tab-quality":
+            return _build_quality_tab()
         return html.Div()
 
     # Overview tab graphs
@@ -1122,6 +1244,278 @@ def create_app() -> Dash:
         ])
 
         return fig_psd, fig_wf, fig_time, info
+
+    # ── Live Monitor tab callbacks ────────────────────────────────────
+
+    # Shared monitor instance for the app session
+    _live_monitor = {"instance": None}
+
+    def _make_demo_monitor_snap():
+        """Generate a demo snapshot without SDR hardware."""
+        rng = np.random.default_rng()
+        sr = 2.4e6
+        dur = 0.05
+        n = int(dur * sr)
+        t = np.arange(n) / sr
+        sig = np.zeros(n, dtype=np.complex64)
+        # Drifting tones simulating LEO signals
+        for f_off, amp, drift in [(-300e3, 0.7, 20e3), (200e3, 1.0, -15e3), (500e3, 0.4, 30e3)]:
+            sig += amp * np.exp(1j * 2 * np.pi * (f_off + drift * t / dur) * t)
+        noise = np.sqrt(0.02) * (rng.standard_normal(n) + 1j * rng.standard_normal(n))
+        iq = (sig + noise).astype(np.complex64)
+
+        from ..signal.spectrum import compute_psd, compute_waterfall, find_peaks as find_spec_peaks
+        from ..signal.detector import scan_for_starlink
+        from datetime import datetime, timezone
+
+        spec = compute_psd(iq, sr, nfft=4096)
+        peaks = find_spec_peaks(spec, min_snr_db=6.0)
+        wf = compute_waterfall(iq, sr, nfft=2048)
+        det = scan_for_starlink(iq, sr)
+
+        return {
+            "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+            "psd_freqs": spec.freqs_hz.tolist(),
+            "psd_power": spec.power_dbfs.tolist(),
+            "noise_floor_db": spec.noise_floor_db,
+            "peak_power_db": spec.peak_power_db,
+            "snr_db": spec.snr_db,
+            "n_peaks": len(peaks),
+            "peaks": [{"freq_hz": p.freq_hz, "power_db": p.power_db,
+                        "snr_db": p.snr_db} for p in peaks[:10]],
+            "wf_freqs": wf.freqs_hz.tolist(),
+            "wf_times": wf.times_s.tolist(),
+            "wf_power": wf.power_dbfs.tolist(),
+            "n_signals": len(det.signals),
+            "n_starlink": sum(1 for s in det.signals if s.is_starlink_candidate),
+            "signals": [{"freq": s.center_freq_hz, "power": s.power_db,
+                         "drift": s.doppler_rate_hz_s, "conf": s.confidence,
+                         "starlink": s.is_starlink_candidate}
+                        for s in det.signals[:10]],
+        }
+
+    @app.callback(
+        [Output("fig-live-psd", "figure"),
+         Output("fig-live-waterfall", "figure"),
+         Output("fig-live-history", "figure"),
+         Output("live-detection-panel", "children"),
+         Output("live-kpi-row", "children")],
+        [Input("btn-live-demo", "n_clicks"),
+         Input("live-interval-timer", "n_intervals")],
+        prevent_initial_call=True,
+    )
+    def update_live_monitor(n_demo, n_intervals):
+        snap = _make_demo_monitor_snap()
+
+        # PSD
+        fig_psd = go.Figure()
+        fig_psd.add_trace(go.Scatter(
+            x=np.array(snap["psd_freqs"]) / 1e6, y=snap["psd_power"],
+            mode="lines", line=dict(color=ACCENT, width=1), name="PSD",
+        ))
+        fig_psd.add_hline(y=snap["noise_floor_db"], line=dict(color=WARN, dash="dot", width=1),
+                          annotation_text=f"NF: {snap['noise_floor_db']:.1f} dB")
+        fig_psd.update_layout(**PLOTLY_TEMPLATE["layout"],
+                              title=f"Live PSD — {snap['timestamp']}",
+                              xaxis_title="Frequency [MHz]", yaxis_title="Power [dBFS]")
+
+        # Waterfall
+        fig_wf = go.Figure(data=go.Heatmap(
+            x=np.array(snap["wf_times"]) * 1000,
+            y=np.array(snap["wf_freqs"]) / 1e6,
+            z=snap["wf_power"],
+            colorscale="Viridis", colorbar=dict(title="dBFS"),
+        ))
+        fig_wf.update_layout(**PLOTLY_TEMPLATE["layout"],
+                             title="Live Waterfall",
+                             xaxis_title="Time [ms]", yaxis_title="Frequency [MHz]")
+
+        # SNR history (placeholder with current value)
+        fig_hist = go.Figure()
+        fig_hist.add_trace(go.Indicator(
+            mode="gauge+number+delta",
+            value=snap["snr_db"],
+            title={"text": "Peak SNR [dB]"},
+            gauge={
+                "axis": {"range": [0, 40]},
+                "bar": {"color": ACCENT},
+                "steps": [
+                    {"range": [0, 10], "color": "rgba(239,68,68,0.2)"},
+                    {"range": [10, 20], "color": "rgba(251,191,36,0.2)"},
+                    {"range": [20, 40], "color": "rgba(52,211,153,0.2)"},
+                ],
+                "threshold": {"line": {"color": ACCENT3, "width": 2}, "value": 15},
+            },
+        ))
+        fig_hist.update_layout(**PLOTLY_TEMPLATE["layout"], height=280)
+
+        # Detection panel
+        sig_rows = []
+        for i, s in enumerate(snap["signals"]):
+            is_sl = "✓" if s["starlink"] else "—"
+            sig_rows.append(html.Tr([
+                html.Td(str(i + 1), style={"color": TEXT_DIM}),
+                html.Td(f"{s['freq']/1e6:.4f} MHz", style={"color": ACCENT}),
+                html.Td(f"{s['power']:.1f} dB"),
+                html.Td(f"{s['drift']:.0f} Hz/s"),
+                html.Td(is_sl, style={"color": ACCENT3 if s["starlink"] else TEXT_DIM}),
+                html.Td(f"{s['conf']:.0%}"),
+            ]))
+
+        det_panel = html.Div([
+            html.H5(f"Detekcja: {snap['n_signals']} sygnałów ({snap['n_starlink']} Starlink)",
+                     style={"color": ACCENT}),
+            dbc.Table([
+                html.Thead(html.Tr([
+                    html.Th("#"), html.Th("Freq"), html.Th("Power"),
+                    html.Th("Drift"), html.Th("SL?"), html.Th("Conf"),
+                ])),
+                html.Tbody(sig_rows),
+            ], bordered=False, dark=True, hover=True, size="sm",
+               style={"fontSize": "12px"}) if sig_rows else html.P("Brak sygnałów"),
+        ])
+
+        # KPIs
+        kpi_row = [
+            dbc.Col(_kpi_card("Noise Floor", f"{snap['noise_floor_db']:.1f} dB", "", "📊"), md=2),
+            dbc.Col(_kpi_card("Peak SNR", f"{snap['snr_db']:.1f} dB", "", "📡"), md=2),
+            dbc.Col(_kpi_card("Piki", str(snap["n_peaks"]), "", "🔍"), md=2),
+            dbc.Col(_kpi_card("Sygnały", str(snap["n_signals"]), "", "📶"), md=2),
+            dbc.Col(_kpi_card("Starlink", str(snap["n_starlink"]), "", "🛰️"), md=2),
+            dbc.Col(_kpi_card("Czas", snap["timestamp"], "", "⏱️"), md=2),
+        ]
+
+        return fig_psd, fig_wf, fig_hist, det_panel, kpi_row
+
+    # ── Signal Quality tab callbacks ──────────────────────────────────
+
+    def _make_quality_demo():
+        """Generate demo quality data."""
+        rng = np.random.default_rng(42)
+        sr = 2.4e6
+        n = int(0.05 * sr)
+        t = np.arange(n) / sr
+        sig = np.exp(1j * 2 * np.pi * 200e3 * t)
+        noise = np.sqrt(0.01) * (rng.standard_normal(n) + 1j * rng.standard_normal(n))
+        return (sig + noise).astype(np.complex64), sr
+
+    @app.callback(
+        [Output("fig-quality-constellation", "figure"),
+         Output("fig-quality-iq-hist", "figure"),
+         Output("quality-metrics-panel", "children"),
+         Output("quality-kpi-row", "children")],
+        [Input("btn-quality-analyze", "n_clicks"),
+         Input("btn-quality-demo", "n_clicks")],
+        [State("qual-file-path", "value"),
+         State("qual-sample-rate", "value")],
+        prevent_initial_call=True,
+    )
+    def update_quality(n_analyze, n_demo, filepath, sample_rate):
+        from dash import ctx
+        from ..signal.quality import quality_report
+
+        sample_rate = float(sample_rate or 2.4e6)
+        iq = None
+
+        triggered = ctx.triggered_id
+        if triggered == "btn-quality-demo":
+            iq, sample_rate = _make_quality_demo()
+        elif triggered == "btn-quality-analyze" and filepath:
+            from pathlib import Path
+            from ..signal.iq_loader import load_iq_file
+            iq_data = load_iq_file(Path(filepath), sample_rate=sample_rate)
+            iq = iq_data.samples
+            sample_rate = iq_data.sample_rate or sample_rate
+
+        if iq is None:
+            empty = go.Figure()
+            empty.update_layout(**PLOTLY_TEMPLATE["layout"])
+            return empty, empty, html.Div("Brak danych"), []
+
+        report = quality_report(iq, sample_rate)
+
+        # Constellation diagram (I/Q scatter, decimated)
+        max_pts = 5000
+        step = max(1, len(iq) // max_pts)
+        iq_dec = iq[::step]
+        fig_const = go.Figure()
+        fig_const.add_trace(go.Scattergl(
+            x=iq_dec.real, y=iq_dec.imag,
+            mode="markers",
+            marker=dict(size=2, color=ACCENT, opacity=0.5),
+            name="I/Q",
+        ))
+        fig_const.update_layout(**PLOTLY_TEMPLATE["layout"],
+                                title="Konstelacja I/Q",
+                                xaxis_title="I", yaxis_title="Q",
+                                xaxis=dict(scaleanchor="y", scaleratio=1))
+
+        # I/Q histogram
+        fig_hist = make_subplots(rows=1, cols=2, subplot_titles=("I", "Q"))
+        fig_hist.add_trace(go.Histogram(
+            x=iq_dec.real, nbinsx=100,
+            marker_color=ACCENT, opacity=0.7, name="I",
+        ), row=1, col=1)
+        fig_hist.add_trace(go.Histogram(
+            x=iq_dec.imag, nbinsx=100,
+            marker_color=ACCENT2, opacity=0.7, name="Q",
+        ), row=1, col=2)
+        fig_hist.update_layout(**PLOTLY_TEMPLATE["layout"],
+                               title="Rozkład I/Q", showlegend=False)
+
+        # Metrics panel
+        iq_s = report.iq_stats
+        sp = report.spectral
+        rows = [
+            ("Średnia moc", f"{iq_s.mean_power_dbfs:.1f} dBFS"),
+            ("Moc szczytowa", f"{iq_s.peak_power_dbfs:.1f} dBFS"),
+            ("Crest factor", f"{iq_s.crest_factor_db:.1f} dB"),
+            ("DC offset I", f"{iq_s.dc_offset_i:.6f}"),
+            ("DC offset Q", f"{iq_s.dc_offset_q:.6f}"),
+            ("I/Q imbalance", f"{iq_s.iq_imbalance:.4f}"),
+            ("Błąd fazy I/Q", f"{iq_s.iq_phase_error_deg:.3f}°"),
+            ("Clipping", f"{iq_s.clipping_ratio:.4%}"),
+            ("─── Widmo ───", ""),
+            ("Noise floor", f"{sp.noise_floor_db:.1f} dB"),
+            ("Peak SNR", f"{sp.peak_snr_db:.1f} dB"),
+            ("SFDR", f"{sp.spurious_free_dynamic_range_db:.1f} dB"),
+            ("OBW (99%)", f"{sp.occupied_bandwidth_hz/1e3:.1f} kHz"),
+            ("Channel power", f"{sp.channel_power_db:.1f} dB"),
+            ("Spectral flatness", f"{sp.spectral_flatness:.4f}"),
+        ]
+        if report.evm:
+            rows.extend([
+                ("─── EVM ───", ""),
+                ("EVM RMS", f"{report.evm.evm_rms_percent:.1f}%"),
+                ("EVM Peak", f"{report.evm.evm_peak_percent:.1f}%"),
+                ("EVM [dB]", f"{report.evm.evm_db:.1f} dB"),
+                ("Symbole", str(report.evm.n_symbols)),
+            ])
+
+        metrics_rows = [html.Tr([
+            html.Td(name, style={"color": ACCENT if "───" in name else TEXT_DIM}),
+            html.Td(val, style={"fontWeight": "bold"}),
+        ]) for name, val in rows]
+
+        panel = html.Div([
+            html.H5("Metryki jakości", style={"color": ACCENT}),
+            dbc.Table([html.Tbody(metrics_rows)],
+                      bordered=False, dark=True, size="sm",
+                      style={"fontSize": "12px"}),
+        ])
+
+        # KPIs
+        kpi_row = [
+            dbc.Col(_kpi_card("Mean Power", f"{iq_s.mean_power_dbfs:.1f} dBFS", "", "📊"), md=2),
+            dbc.Col(_kpi_card("SNR", f"{sp.peak_snr_db:.1f} dB", "", "📡"), md=2),
+            dbc.Col(_kpi_card("SFDR", f"{sp.spurious_free_dynamic_range_db:.1f} dB", "", "📏"), md=2),
+            dbc.Col(_kpi_card("I/Q Imbalance", f"{iq_s.iq_imbalance:.4f}", "ideal=1.0", "⚖️"), md=2),
+        ]
+        if report.evm:
+            kpi_row.append(
+                dbc.Col(_kpi_card("EVM RMS", f"{report.evm.evm_rms_percent:.1f}%", "", "📐"), md=2))
+
+        return fig_const, fig_hist, panel, kpi_row
 
     return app
 
