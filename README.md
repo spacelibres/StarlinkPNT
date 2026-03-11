@@ -83,6 +83,9 @@ starlink_pnt/
 ├── signal/                  # RF signal processing
 │   ├── iq_recording.py      # IQ metadata, save/load
 │   ├── iq_simulator.py      # OFDM IQ generator (QPSK, Doppler, delay, AWGN)
+│   ├── iq_loader.py         # Multi-format IQ loader (cu8/cs8/ci16/cf32/WAV/SigMF/npy)
+│   ├── spectrum.py          # Spectrum analysis (Welch PSD, waterfall, peak detection)
+│   ├── detector.py          # Starlink signal detector (Doppler tracking, classification)
 │   ├── doppler_extract.py   # FFT & PLL Doppler extraction
 │   ├── ofdm_analysis.py     # Blind CP/subcarrier/frame detection
 │   └── sdr_capture.py       # RTL-SDR IQ capture interface
@@ -107,12 +110,14 @@ starlink_pnt/
 ├── monte_carlo.py           # Parameter sweeps: SNR, n_sats, baseline
 ├── viz/                     # Visualization
 │   ├── plots.py             # Skyplot, Doppler, spectrogram (matplotlib)
-│   ├── dashboard.py         # Real-time Plotly Dash dashboard (7 tabs)
+│   ├── dashboard.py         # Real-time Plotly Dash dashboard (8 tabs)
 │   └── animation.py         # 3-D constellation globe animation
+├── docs/                    # Documentation
+│   └── hardware-guide.md    # Hardware purchasing guide (3-stage)
 ├── data/                    # Runtime data
 │   ├── geo/                 # Natural Earth coastline GeoJSON
 │   └── tle/                 # Cached TLE files
-└── cli.py                   # Click CLI (18 commands)
+└── cli.py                   # Click CLI (22 commands)
 ```
 
 ## Quick Start
@@ -157,6 +162,12 @@ slpnt sim-clock --n-sats 100
 # NTRIP connection test (requires CPOS credentials)
 slpnt ntrip-test
 
+# IQ file info & analysis
+slpnt iq-info recording.raw
+slpnt iq-spectrum recording.raw --rate 2.4e6
+slpnt iq-detect recording.raw --rate 2.4e6
+slpnt iq-convert recording.cu8 output.sigmf --rate 2.4e6
+
 # IQ capture (SDR or simulated)
 slpnt iq-capture --mode sim --duration 1.0
 
@@ -175,7 +186,7 @@ slpnt animation --planes 6 --sats-per-plane 8
 
 ## Dashboard
 
-Interactive Plotly Dash dashboard with 7 tabs:
+Interactive Plotly Dash dashboard with 8 tabs:
 
 | Tab | Content |
 |---|---|
@@ -186,6 +197,7 @@ Interactive Plotly Dash dashboard with 7 tabs:
 | E2E Pipeline | IQ → correlation → position waterfall |
 | Atmosphere | Troposphere ZTD, ionosphere TEC maps |
 | Monte Carlo | SNR / n_sats / baseline sweep charts |
+| Spectrum / IQ | PSD, waterfall, time domain, peak detection |
 
 ```bash
 slpnt dashboard              # default port 8050
@@ -210,7 +222,7 @@ slpnt animation --frames 240 --save constellation.html
 | TDOA (12 sats, 5 ns noise) | **1.21 m** 3D error |
 | Constellation clock (100 sats) | **σ = 0.101 ns** (3 cm) |
 | EKF convergence (10 sats, 60 epochs) | **1.37 m** final error |
-| Test suite | **223 tests**, all passing |
+| Test suite | **391 tests**, all passing |
 
 ## Accuracy Chain (Theoretical)
 
@@ -235,3 +247,9 @@ TLE only:         ~30 m   (fresh, <6h)
 - numpy, scipy, sgp4, skyfield, matplotlib, rich, click, requests
 - Visualization: dash, plotly, dash-bootstrap-components
 - Optional: grpcio + yagrc (dish), pyrtlsdr (RTL-SDR)
+
+## Hardware
+
+See [docs/hardware-guide.md](docs/hardware-guide.md) for a 3-stage equipment purchasing
+plan (PLN ~350 for first tests → ~15,000 for production TDOA), with full reusability
+between stages.

@@ -46,3 +46,13 @@ All notable changes to Starlink LEO-PNT are documented here.
 - This CHANGELOG
 - GitHub Actions CI workflow
 - Mermaid architecture diagram in README
+
+**Phase 5 — Real signal analysis tools**
+- Multi-format IQ loader: cf32, cf64, cu8, cs8, ci16, WAV, SigMF, NumPy npy
+- SigMF metadata format support (read/write, full spec compliance)
+- Spectrum analysis engine: Welch PSD, waterfall spectrogram, peak detection, channel power, OBW
+- Starlink signal detector: spectral scan, time-domain tracking, Doppler classification
+- Dashboard: 8th tab "Spectrum / IQ" with PSD, waterfall, time domain views
+- 4 new CLI commands: `iq-info`, `iq-convert`, `iq-spectrum`, `iq-detect` (22 total)
+- Hardware purchasing guide (`docs/hardware-guide.md`): 3-stage plan from tests to production
+- 62 new tests (391 total, all passing)
