@@ -6,6 +6,19 @@ Versioning follows `MAJOR.MINOR.PATCH` starting from `0.0.0`; every release
 increments the smallest component. Each release ships with a Git tag
 `vMAJOR.MINOR.PATCH`.
 
+## [0.1.2] — 2026-12-09
+
+### Changed
+
+- Formalized the VPS deployment pipeline as 0.1.2. No positioning algorithm
+  changes in this release.
+
+### Added
+
+- `deploy/` reference files: Caddy site config, systemd webhook service,
+  deploy script and webhook receiver.
+- GitHub push-to-deploy webhook for `starlinkpnt.com`.
+
 ## [0.1.1] — 2026-12-09
 
 ### Changed
