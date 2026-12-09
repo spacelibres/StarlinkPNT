@@ -7,29 +7,18 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  rust:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
-          python-version: ${{ matrix.python-version }}
+          targets: wasm32-unknown-unknown
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev,viz]"
+      - name: Test (native)
+        run: cargo test
 
-      - name: Lint with ruff
-        run: |
-          ruff check starlink_pnt/ tests/ --select E,F,W --ignore E501,E702,F841
-
-      - name: Run tests
-        run: |
-          pytest tests/ -q --tb=short
+      - name: Check (wasm)
+        run: cargo check --target wasm32-unknown-unknown --no-default-features --features wasm

@@ -1,0 +1,20 @@
+[Unit]
+Description=StarlinkPNT GitHub webhook deployer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=starlinkpnt
+Group=starlinkpnt
+WorkingDirectory=/srv/starlinkpnt
+Environment=PATH=/home/starlinkpnt/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+Environment=TMPDIR=/srv/starlinkpnt/tmp
+ExecStart=/usr/bin/node /srv/starlinkpnt/webhook.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

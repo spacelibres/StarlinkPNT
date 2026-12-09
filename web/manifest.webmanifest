@@ -1,0 +1,17 @@
+{
+  "name": "StarlinkPNT",
+  "short_name": "StarlinkPNT",
+  "description": "Passive positioning using Starlink signals of opportunity.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#071424",
+  "theme_color": "#007bff",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

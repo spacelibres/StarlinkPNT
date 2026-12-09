@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StarlinkPNT — WASM 自检</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <img src="assets/logo-icon-reverse.svg" alt="StarlinkPNT" />
+      <span class="brand-block">
+        <span class="brand-name">Starlink<span>PNT</span></span>
+        <span class="brand-sub">WASM Self-test</span>
+      </span>
+    </a>
+    <nav class="header-links">
+      <a href="index.html">产品页</a>
+      <a href="advanced.html">高级 / 诊断</a>
+      <a href="https://starlinkpnt.com" target="_blank" rel="noreferrer">starlinkpnt.com</a>
+    </nav>
+  </header>
+
+  <main class="selftest-wrap">
+    <h2>WASM 自检</h2>
+    <p class="hint">依次调用 TDOA、端到端、频谱、OFDM、多普勒、EKF、载波相位与层析导出函数。</p>
+    <pre id="out">running…</pre>
+  </main>
+
+  <script type="module">
+    import init, * as wasm from "./pkg/starlinkpnt_wasm.js";
+
+    try {
+      await init();
+
+      const demo = wasm.demo_tdoa_case(12, 5, 42);
+      const sol = wasm.solve_tdoa(demo.sat_positions, demo.reference, demo.tdoa_ns);
+      const e2e = wasm.simulate_e2e(8, 15, 42);
+
+      const n = 65536, fs = 2.4e6;
+      const iq = new Float64Array(2 * n);
+      for (let i = 0; i < n; i++) {
+        const ph = 2 * Math.PI * 200e3 * (i / fs);
+        iq[2 * i] = Math.cos(ph) + (Math.sin(i * 0.7) * 0.01);
+        iq[2 * i + 1] = Math.sin(ph) + (Math.cos(i * 0.7) * 0.01);
+      }
+
+      const psd = wasm.iq_psd(iq, fs, 2048);
+      const quality = wasm.iq_quality(iq, fs, 2048);
+      const ofdm = wasm.iq_ofdm(iq, fs);
+      const dop = wasm.iq_doppler_extract(iq, fs, 2048);
+
+      const fe = wasm.simulate_full_ekf(12, 20, 42);
+      const cp = wasm.simulate_ambiguity(6, 8, 42);
+      const tomo = wasm.tomography_simulate(6, 15, 2, 0.005, 0.3, 0.1, 42);
+      const cf = wasm.constellation_frames(wasm.bundled_tle(), 1760000000, 60, 3);
+
+      document.getElementById("out").textContent = JSON.stringify(
+        {
+          name: "StarlinkPNT",
+          version: wasm.version(),
+          tdoa: { lat: sol.lat_deg, rms_m: sol.rms_m, converged: sol.converged },
+          e2e: { error_3d_m: e2e.error_3d_m, tdoa_rms_ns: e2e.tdoa_rms_ns },
+          psd_bins: psd.freqs_hz.length,
+          quality: { peak_snr_db: quality.spectral.peak_snr_db, obw_khz: quality.spectral.occupied_bandwidth_hz / 1e3 },
+          ofdm: { t_useful_us: ofdm.t_useful_s ? ofdm.t_useful_s * 1e6 : null, cp_pts: ofdm.delays_s.length },
+          doppler_pts: dop.times_s.length,
+          full_ekf: { n_states: fe.n_states, final_m: fe.final_position_error_m },
+          carrier: { multi_correct: cp.multi_correct, multi_ratio: cp.multi_ratio },
+          tomography: { rms_ppm: tomo.rms_error_ppm, corr: tomo.correlation },
+          globe: { n_sats: cf.n_sats, frames: cf.frames.length },
+        },
+        null,
+        2,
+      );
+    } catch (err) {
+      document.getElementById("out").textContent = "ERROR: " + err;
+    }
+  </script>
+</body>
+</html>

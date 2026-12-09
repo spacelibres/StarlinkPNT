@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="StarlinkPNT 高级 / 诊断：TDOA、频谱、OFDM、EKF、载波相位与层析工具。" />
+  <meta name="theme-color" content="#071424" />
+  <title>StarlinkPNT — 高级 / 诊断</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="plotly.min.js" charset="utf-8"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <img src="assets/logo-icon-reverse.svg" alt="StarlinkPNT" />
+      <span class="brand-block">
+        <span class="brand-name">Starlink<span>PNT</span></span>
+        <span class="brand-sub">Advanced Diagnostics · <span id="version">loading…</span></span>
+      </span>
+    </a>
+    <nav class="header-links">
+      <a href="index.html">产品页</a>
+      <a href="https://starlinkpnt.com" target="_blank" rel="noreferrer">starlinkpnt.com</a>
+      <a href="https://github.com/spacelibres/StarlinkPNT" target="_blank" rel="noreferrer">GitHub</a>
+    </nav>
+  </header>
+
+  <nav id="tabs">
+    <button class="active" data-tab="tdoa">TDOA 解算</button>
+    <button data-tab="e2e">端到端仿真</button>
+    <button data-tab="mc">蒙特卡洛</button>
+    <button data-tab="doppler">多普勒</button>
+    <button data-tab="orbit">可见性 / 过境</button>
+    <button data-tab="spectrum">频谱 PSD</button>
+    <button data-tab="iqanalysis">IQ 分析</button>
+    <button data-tab="full_ekf">全状态 EKF</button>
+    <button data-tab="carrier">载波相位</button>
+    <button data-tab="atmo">大气/层析</button>
+    <button data-tab="globe">3D 星座</button>
+  </nav>
+
+  <main>
+    <section id="tab-tdoa" class="tab active">
+      <h2>TDOA 定位解算</h2>
+      <p class="hint">生成一组卫星几何与含噪 TDOA（纳秒级），调用 Rust 加权最小二乘求解。</p>
+      <div class="controls">
+        <label>卫星数 <input id="tdoa-n" type="number" value="12" min="4" max="64" /></label>
+        <label>噪声 [ns] <input id="tdoa-noise" type="number" value="5" step="0.5" /></label>
+        <label>随机种子 <input id="tdoa-seed" type="number" value="42" /></label>
+        <button id="btn-tdoa">生成并解算</button>
+      </div>
+      <div id="tdoa-result" class="result"></div>
+      <div id="tdoa-table" class="table-wrap"></div>
+    </section>
+
+    <section id="tab-e2e" class="tab">
+      <h2>端到端管线：OFDM IQ → 互相关 → TDOA → 定位</h2>
+      <p class="hint">IQ 仿真、FFT 互相关、定位解算全程在 WASM 中完成。</p>
+      <div class="controls">
+        <label>卫星数 <input id="e2e-n" type="number" value="8" min="4" max="32" /></label>
+        <label>SNR [dB] <input id="e2e-snr" type="number" value="15" step="1" /></label>
+        <label>随机种子 <input id="e2e-seed" type="number" value="42" /></label>
+        <button id="btn-e2e">运行管线</button>
+      </div>
+      <div id="e2e-result" class="result"></div>
+    </section>
+
+    <section id="tab-mc" class="tab">
+      <h2>蒙特卡洛精度分析（SNR 扫描）</h2>
+      <div class="controls">
+        <label>卫星数 <input id="mc-n" type="number" value="10" min="4" max="40" /></label>
+        <label>扫描点数 <input id="mc-steps" type="number" value="12" min="3" max="40" /></label>
+        <label>每点试验数 <input id="mc-trials" type="number" value="30" min="1" max="200" /></label>
+        <label>随机种子 <input id="mc-seed" type="number" value="42" /></label>
+        <button id="btn-mc">运行</button>
+      </div>
+      <div id="mc-summary" class="result"></div>
+      <div id="mc-chart" class="chart"></div>
+    </section>
+
+    <section id="tab-doppler" class="tab">
+      <h2>多普勒预测（SGP4 + TLE）</h2>
+      <label class="block">TLE 文本（3 行一组）
+        <textarea id="doppler-tle" class="tle-input" rows="7"></textarea>
+      </label>
+      <div class="controls">
+        <label>卫星 <select id="doppler-select"></select></label>
+        <label>纬度 <input id="doppler-lat" type="number" value="59.92" step="0.001" /></label>
+        <label>经度 <input id="doppler-lon" type="number" value="10.79" step="0.001" /></label>
+        <label>海拔 [m] <input id="doppler-alt" type="number" value="50" /></label>
+        <label>时长 [s] <input id="doppler-dur" type="number" value="600" /></label>
+        <label>步长 [s] <input id="doppler-step" type="number" value="1" step="0.1" /></label>
+        <label>频率 [GHz] <input id="doppler-freq" type="number" value="11.7" step="0.01" /></label>
+        <button id="btn-doppler">预测</button>
+      </div>
+      <div id="doppler-summary" class="result"></div>
+      <div id="doppler-chart" class="chart"></div>
+    </section>
+
+    <section id="tab-orbit" class="tab">
+      <h2>可见卫星与过境预报</h2>
+      <label class="block">TLE 文本
+        <textarea id="orbit-tle" class="tle-input" rows="7"></textarea>
+      </label>
+      <div class="controls">
+        <label>纬度 <input id="orbit-lat" type="number" value="59.92" step="0.001" /></label>
+        <label>经度 <input id="orbit-lon" type="number" value="10.79" step="0.001" /></label>
+        <label>海拔 [m] <input id="orbit-alt" type="number" value="50" /></label>
+        <label>最低仰角 <input id="orbit-minel" type="number" value="10" /></label>
+        <label>预报窗口 [h] <input id="orbit-hours" type="number" value="6" /></label>
+        <button id="btn-visible">当前可见</button>
+        <button id="btn-passes">过境预报</button>
+      </div>
+      <div id="orbit-summary" class="result"></div>
+      <div id="orbit-table" class="table-wrap"></div>
+    </section>
+
+    <section id="tab-spectrum" class="tab">
+      <h2>频谱 PSD（Welch，Rust FFT）</h2>
+      <div class="controls">
+        <label>采样率 [MS/s] <input id="spec-rate" type="number" value="2.4" step="0.1" /></label>
+        <label>FFT 点数 <input id="spec-nfft" type="number" value="4096" step="1024" /></label>
+        <button id="btn-spec-demo">示例信号</button>
+        <label class="file">上传 cf32 IQ <input id="spec-file" type="file" accept=".cf32,.raw,.bin" /></label>
+      </div>
+      <div id="spec-summary" class="result"></div>
+      <div id="spec-chart" class="chart"></div>
+    </section>
+
+    <section id="tab-iqanalysis" class="tab">
+      <h2>IQ 信号分析（加载 / 频谱 / 检测 / 质量 / OFDM）</h2>
+      <div class="controls">
+        <label class="file">IQ 文件 <input id="iq-file" type="file" accept=".cf32,.raw,.bin,.cu8,.cs8,.ci16" /></label>
+        <label>格式 <select id="iq-format">
+          <option value="cf32">cf32</option>
+          <option value="cu8">cu8</option>
+          <option value="cs8">cs8</option>
+          <option value="ci16">ci16</option>
+        </select></label>
+        <label>采样率 [MS/s] <input id="iq-rate" type="number" value="2.4" step="0.1" /></label>
+        <label>FFT <input id="iq-nfft" type="number" value="4096" step="1024" /></label>
+        <label>最大样本数 <input id="iq-max" type="number" value="262144" step="65536" /></label>
+        <button id="btn-iq-demo">示例信号</button>
+        <button id="btn-iq-analyze">分析</button>
+      </div>
+      <div id="iq-summary" class="result"></div>
+      <div id="iq-quality" class="result"></div>
+      <div id="iq-psd-chart" class="chart"></div>
+      <div id="iq-wf-chart" class="chart"></div>
+      <div id="iq-peaks-table" class="table-wrap"></div>
+      <div id="iq-detect-table" class="table-wrap"></div>
+      <div id="iq-ofdm-summary" class="result"></div>
+      <div id="iq-ofdm-chart" class="chart"></div>
+      <div id="iq-doppler-chart" class="chart"></div>
+    </section>
+
+    <section id="tab-full_ekf" class="tab">
+      <h2>全状态 EKF（位置+速度+钟差/漂+对流层+电离层+卫星钟）</h2>
+      <div class="controls">
+        <label>卫星数 <input id="fekf-n" type="number" value="12" min="4" max="60" /></label>
+        <label>历元数 <input id="fekf-epochs" type="number" value="60" min="10" max="300" /></label>
+        <label>种子 <input id="fekf-seed" type="number" value="42" /></label>
+        <button id="btn-fekf">运行</button>
+      </div>
+      <div id="fekf-summary" class="result"></div>
+      <div id="fekf-chart" class="chart"></div>
+    </section>
+
+    <section id="tab-carrier" class="tab">
+      <h2>载波相位歧义解算（LAMBDA 简化）</h2>
+      <div class="controls">
+        <label>卫星数 <input id="cp-n" type="number" value="6" min="2" max="16" /></label>
+        <label>历元数 <input id="cp-epochs" type="number" value="10" min="1" max="100" /></label>
+        <label>种子 <input id="cp-seed" type="number" value="42" /></label>
+        <button id="btn-cp">运行</button>
+      </div>
+      <div id="cp-summary" class="result"></div>
+    </section>
+
+    <section id="tab-atmo" class="tab">
+      <h2>大气改正与 3D 层析</h2>
+      <div class="controls">
+        <label>测站数 <input id="tomo-stations" type="number" value="6" /></label>
+        <label>每站卫星数 <input id="tomo-sats" type="number" value="60" /></label>
+        <label>水平格点 <input id="tomo-nh" type="number" value="2" /></label>
+        <label>噪声 [m] <input id="tomo-noise" type="number" value="0.005" step="0.001" /></label>
+        <label>范围 [deg] <input id="tomo-extent" type="number" value="0.3" step="0.1" /></label>
+        <label>阻尼 <input id="tomo-damp" type="number" value="0.1" step="0.1" /></label>
+        <label>种子 <input id="tomo-seed" type="number" value="42" /></label>
+        <button id="btn-tomo">运行层析</button>
+      </div>
+      <div id="tomo-summary" class="result"></div>
+      <div id="tomo-chart" class="chart"></div>
+      <div class="controls">
+        <label>ZTD [m] <input id="tropo-ztd" type="number" value="2.4" step="0.01" /></label>
+        <label>仰角 [deg] <input id="tropo-el" type="number" value="30" /></label>
+        <label>纬度 <input id="tropo-lat" type="number" value="59.92" step="0.001" /></label>
+        <label>年积日 <input id="tropo-doy" type="number" value="70" /></label>
+        <button id="btn-tropo">对流层延迟</button>
+        <label>TEC [TECU] <input id="iono-tec" type="number" value="20" /></label>
+        <label>Ku 频率 [GHz] <input id="iono-freq" type="number" value="11.325" step="0.001" /></label>
+        <button id="btn-iono">电离层延迟</button>
+      </div>
+      <div id="atmo-calc" class="result"></div>
+    </section>
+
+    <section id="tab-globe" class="tab">
+      <h2>3D 星座（ECEF，单位 km）</h2>
+      <label class="block">TLE 文本 <textarea id="globe-tle" class="tle-input" rows="7"></textarea></label>
+      <div class="controls">
+        <label>起始时间 <input id="globe-start" type="number" step="1" /></label>
+        <label>步长 [s] <input id="globe-step" type="number" value="60" /></label>
+        <label>帧数 <input id="globe-frames" type="number" value="60" min="2" max="300" /></label>
+        <button id="btn-globe">生成 3D 星座</button>
+      </div>
+      <div id="globe-summary" class="result"></div>
+      <div id="globe-chart" class="chart" style="height:620px"></div>
+    </section>
+  </main>
+
+  <footer>所有数值计算由 Rust 编译为 WebAssembly 执行 · UI 仅负责传参与绘图</footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

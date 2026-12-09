@@ -1,29 +1,24 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-dist/
-build/
-*.egg
+# Rust build output
+target/
+**/target/
 
-# Virtual environment
-.venv/
-venv/
+# wasm-pack Node output
+web/pkg-node/
+pkg-node/
 
-# IDE
+# IDE / OS
 .vscode/
 .idea/
-
-# OS
 Thumbs.db
 .DS_Store
 
-# Data/cache
+# Data / recordings
 *.iq
 *.bin
 *.hdf5
-*.csv
-!tests/*.csv
+
+# Logs
+*.log
 
 # Research docs
 *.pdf

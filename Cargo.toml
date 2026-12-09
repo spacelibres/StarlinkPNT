@@ -1,0 +1,59 @@
+[package]
+name = "starlinkpnt"
+version = "0.1.1"
+edition = "2021"
+rust-version = "1.75"
+description = "StarlinkPNT — passive positioning using Starlink signals of opportunity"
+license = "MIT"
+repository = "https://github.com/spacelibres/StarlinkPNT"
+homepage = "https://starlinkpnt.com"
+
+[lib]
+name = "starlinkpnt"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "starlinkpnt"
+path = "src/main.rs"
+required-features = ["native"]
+
+[features]
+default = ["native"]
+native = ["dep:clap", "dep:ureq"]
+wasm = [
+    "dep:wasm-bindgen",
+    "dep:serde-wasm-bindgen",
+    "dep:js-sys",
+    "dep:console_error_panic_hook",
+]
+
+[dependencies]
+anyhow = "1"
+thiserror = "1"
+nalgebra = "0.33"
+rustfft = "6"
+num-complex = "0.4"
+sgp4 = "2"
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rand = "0.8"
+rand_distr = "0.4"
+
+# Native-only CLI / networking
+clap = { version = "4", features = ["derive"], optional = true }
+ureq = { version = "2", optional = true }
+
+# WASM bindings
+wasm-bindgen = { version = "0.2", optional = true }
+serde-wasm-bindgen = { version = "0.6", optional = true }
+js-sys = { version = "0.3", optional = true }
+console_error_panic_hook = { version = "0.1", optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+
+[dev-dependencies]
+approx = "0.5"
+tempfile = "3"

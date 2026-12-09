@@ -1,4 +1,4 @@
-# Hardware Guide — Starlink LEO-PNT
+# Hardware Guide — StarlinkPNT
 
 Przewodnik zakupowy: od pierwszych testów do produkcyjnego systemu TDOA.
 
@@ -59,21 +59,17 @@ Cel: złapać i zobaczyć rzeczywisty sygnał Starlink w IF.
 
 **Co testujesz:**
 ```bash
-# Pierwsze nagranie (antena na ~40° elewacji, w kierunku satelitów)
-slpnt iq-capture --freq 1.55e9 --rate 2.4e6 --duration 10 --backend rtlsdr
+# Nagraj IQ z SDR (RTL-SDR / USRP) dowolnym narzędziem (np. rtl_sdr, rx_samples_to_file).
+# Następnie otwórz web/advanced.html → zakładka "IQ Analysis" i wczytaj plik:
+# widmo (PSD), waterfall, detekcja i jakość IQ.
 
-# Analiza
-slpnt iq-info last_capture.sigmf-meta
-slpnt iq-spectrum last_capture.sigmf-meta
-slpnt iq-detect last_capture.sigmf-meta
-
-# Dashboard wizualizacja
-slpnt dashboard
-# → zakładka "Spectrum / IQ" → załaduj plik
+# Szybka kontrola środowiska i symulacja:
+cargo run -- info
+cargo run -- sim-e2e --n-sats 8 --snr-db 15
 ```
 
 **Oczekiwany wynik:** widoczne sygnały z dryftem Dopplerowskim 1-150 kHz/s
-na waterfallu; `iq-detect` raportuje kandydatów Starlink z confidence > 0.5.
+na waterfallu; detektor raportuje kandydatów Starlink z confidence > 0.5.
 
 ---
 
@@ -97,8 +93,8 @@ Cel: pełna szerokość kanału Starlink (240 MHz), precyzyjny zegar.
 **Nowe możliwości:**
 - Pełna analiza OFDM (subcarrier spacing ~240 kHz)
 - Koherentny odbiór z referencją GPSDO
-- Carrier-phase measurement (carrier_phase.py)
-- Precyzyjne Doppler extraction (doppler_extract.py)
+- Carrier-phase measurement (`carrier_phase`)
+- Precyzyjne Doppler extraction (`doppler_extract`)
 
 ---
 
@@ -117,22 +113,15 @@ Cel: dwie zsynchronizowane stacje, pozycjonowanie TDOA.
 
 **Pipeline produkcyjny:**
 ```bash
-# Stacja 1
-slpnt iq-capture --freq 1.55e9 --rate 56e6 --backend usrp --duration 60
-
-# Stacja 2 (synchronicznie)
-slpnt iq-capture --freq 1.55e9 --rate 56e6 --backend usrp --duration 60
-
-# TDOA processing
-slpnt solve --iq station1.sigmf-meta station2.sigmf-meta --method tdoa
-slpnt dashboard  # wizualizacja wyniku
+# Nagraj IQ synchronicznie na obu stacjach dowolnym narzędziem SDR,
+# następnie podaj oba nagrania do pipeline'u TDOA (Rust / WASM).
 ```
 
 ---
 
 ## Parametry systemu (z kodu)
 
-Wartości domyślne zdefiniowane w `starlink_pnt/core/__init__.py`:
+Wartości domyślne zdefiniowane w `src/core/mod.rs`:
 
 | Parametr | Wartość | Opis |
 |----------|---------|------|
@@ -163,7 +152,6 @@ System obsługuje formaty ze wszystkich popularnych narzędzi SDR:
 | Signed int16 | `.ci16`, `.s16`, `.sc16` | HackRF, Airspy |
 | WAV (IQ stereo) | `.wav` | SDR#, HDSDR, SDR++ |
 | SigMF | `.sigmf-meta` + `.sigmf-data` | Standard metadanych |
-| NumPy | `.npy` | Python ecosystem |
 
 ---
 

@@ -1,0 +1,20 @@
+starlinkpnt.com, www.starlinkpnt.com {
+	encode zstd gzip
+
+	@deploy path /_deploy
+	handle @deploy {
+		reverse_proxy 127.0.0.1:8790
+	}
+
+	@no_cache path /index.html /advanced.html /selftest.html
+	header @no_cache Cache-Control "no-cache"
+
+	@immutable path /pkg/* /assets/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	handle {
+		root * /srv/starlinkpnt/current
+		try_files {path} {path}/ =404
+		file_server
+	}
+}
