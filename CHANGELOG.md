@@ -6,6 +6,13 @@ Versioning follows `MAJOR.MINOR.PATCH` starting from `0.0.0`; every release
 increments the smallest component. Each release ships with a Git tag
 `vMAJOR.MINOR.PATCH`.
 
+## [0.1.5] — 2026-12-09
+
+### Fixed
+
+- Kept the StarlinkPNT wordmark next to the logo in the header; only the
+  "Signals of Opportunity" tagline and version moved to the footer.
+
 ## [0.1.4] — 2026-12-09
 
 ### Changed

@@ -322,19 +322,17 @@ footer {
 }
 footer a { color: var(--primary); text-decoration: none; }
 
-.footer-brand {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-  color: var(--cloud);
-  text-decoration: none;
+.footer-tagline {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  margin-bottom: 8px;
 }
-.footer-brand img { width: 34px; height: 34px; display: block; }
-.footer-brand .brand-name { font-size: 18px; }
-.footer-brand .brand-sub { font-size: 10px; }
-.footer-meta { color: var(--muted); font-size: 11px; }
+.footer-tagline span { color: var(--primary); }
+.footer-meta { color: var(--muted); font-size: 11px; text-align: center; }
 .footer-meta a { color: var(--primary); text-decoration: none; }
 
 /* ── Product page ─────────────────────────────────────────────── */
