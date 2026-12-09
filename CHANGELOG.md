@@ -6,6 +6,14 @@ Versioning follows `MAJOR.MINOR.PATCH` starting from `0.0.0`; every release
 increments the smallest component. Each release ships with a Git tag
 `vMAJOR.MINOR.PATCH`.
 
+## [0.1.6] — 2026-12-09
+
+### Fixed
+
+- Cache-busting for the WASM package. `product.js`, `app.js`, `selftest.html`
+  and the generated WASM URL now carry `?v=<version>`, and Caddy no longer marks
+  `/pkg/*` as immutable. Browsers can no longer keep an old WASM build.
+
 ## [0.1.5] — 2026-12-09
 
 ### Fixed

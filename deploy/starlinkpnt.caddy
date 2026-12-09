@@ -6,11 +6,14 @@ starlinkpnt.com, www.starlinkpnt.com {
 		reverse_proxy 127.0.0.1:8790
 	}
 
-	@no_cache path /index.html /advanced.html /selftest.html
+	@no_cache path /index.html /advanced.html /selftest.html /product.js /app.js /style.css
 	header @no_cache Cache-Control "no-cache"
 
-	@immutable path /pkg/* /assets/*
-	header @immutable Cache-Control "public, max-age=31536000, immutable"
+	@pkg path /pkg/*
+	header @pkg Cache-Control "no-cache"
+
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=86400"
 
 	handle {
 		root * /srv/starlinkpnt/current

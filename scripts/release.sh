@@ -27,6 +27,30 @@ if ! grep -q "^## \[$version\]" CHANGELOG.md; then
   exit 1
 fi
 
+for file in web/product.js web/app.js web/selftest.html; do
+  if ! grep -q "starlinkpnt_wasm.js?v=$version" "$file"; then
+    echo "error: $file is missing starlinkpnt_wasm.js?v=$version" >&2
+    exit 1
+  fi
+done
+
+for file in web/index.html web/advanced.html web/selftest.html; do
+  if ! grep -q "style.css?v=$version" "$file"; then
+    echo "error: $file is missing style.css?v=$version" >&2
+    exit 1
+  fi
+done
+
+if ! grep -q "product.js?v=$version" web/index.html; then
+  echo "error: web/index.html is missing product.js?v=$version" >&2
+  exit 1
+fi
+
+if ! grep -q "app.js?v=$version" web/advanced.html; then
+  echo "error: web/advanced.html is missing app.js?v=$version" >&2
+  exit 1
+fi
+
 tag="v$version"
 if git rev-parse --verify "$tag" >/dev/null 2>&1; then
   echo "error: tag $tag already exists" >&2

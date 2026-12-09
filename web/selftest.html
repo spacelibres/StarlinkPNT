@@ -6,7 +6,7 @@
   <title>StarlinkPNT — WASM 自检</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=0.1.6" />
 </head>
 <body>
   <header class="site-header">
@@ -33,7 +33,7 @@
   </footer>
 
   <script type="module">
-    import init, * as wasm from "./pkg/starlinkpnt_wasm.js";
+    import init, * as wasm from "./pkg/starlinkpnt_wasm.js?v=0.1.6";
 
     try {
       await init();
