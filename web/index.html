@@ -12,8 +12,7 @@
   <title>StarlinkPNT — 精准定位</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css?v=0.1.6" />
-  <script src="plotly.min.js" charset="utf-8"></script>
+  <link rel="stylesheet" href="style.css?v=0.1.7" />
 </head>
 <body>
   <header class="site-header">
@@ -23,7 +22,6 @@
     </a>
     <nav class="header-links">
       <a href="advanced.html">高级 / 诊断</a>
-      <a href="https://starlinkpnt.com" target="_blank" rel="noreferrer">starlinkpnt.com</a>
       <a href="https://github.com/spacelibres/StarlinkPNT" target="_blank" rel="noreferrer">GitHub</a>
     </nav>
   </header>
@@ -46,7 +44,7 @@
         </fieldset>
         <fieldset>
           <legend>信号</legend>
-          <label>可见卫星数 <input id="n-sats" type="number" value="8" min="4" max="32" /></label>
+          <label>可见卫星数 <input id="n-sats" type="number" value="8" min="5" max="32" /></label>
           <label>信号质量 SNR [dB] <input id="snr" type="number" value="15" /></label>
         </fieldset>
         <details class="advanced-inputs">
@@ -57,7 +55,7 @@
       </div>
       <button id="btn-locate" class="primary">开始定位</button>
       <p class="note">
-        仿真演示：验证定位算法与精度估计。真实使用需要两站同步采集的 IQ 数据，并更新 TLE 星历。
+        仿真演示：验证定位算法与精度估计。至少需要 5 颗卫星通过质量检查才会给出位置；真实使用需要两站同步采集的 IQ 数据，并更新 TLE 星历。
       </p>
     </section>
 
@@ -117,6 +115,6 @@
       <a href="https://starlinkpnt.com">starlinkpnt.com</a> · 位置与精度由 Rust/WASM 计算 · “实际误差”仅在仿真模式可见
     </div>
   </footer>
-  <script type="module" src="product.js?v=0.1.6"></script>
+  <script type="module" src="product.js?v=0.1.7"></script>
 </body>
 </html>

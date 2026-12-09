@@ -502,6 +502,7 @@ fn cmd_sim_e2e(n_sats: usize, snr_db: f64, seed: u64) -> Result<()> {
         res.accuracy_h_m, res.accuracy_v_m
     );
     println!("  Variance factor: {:.2}", res.variance_factor);
+    println!("  Clock bias: {:.1} ns", res.clock_bias_s * 1e9);
     println!("  Quality:    {}", res.quality);
     for note in &res.suggestions {
         println!("    - {note}");

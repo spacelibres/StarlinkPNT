@@ -6,6 +6,52 @@ Versioning follows `MAJOR.MINOR.PATCH` starting from `0.0.0`; every release
 increments the smallest component. Each release ships with a Git tag
 `vMAJOR.MINOR.PATCH`.
 
+## [0.1.7] — 2026-12-09
+
+### Added
+
+- `TdoaSolution::leverage`: diagonal of the weighted hat matrix, used for
+  studentized RAIM residuals.
+- `PipelineResult::clock_bias_s` and `PipelineOptions::clock_offset_s`; a
+  solved inter-station bias near the orbit-assisted search-window edge raises a
+  synchronization warning instead of being trusted silently, and `sim-e2e`
+  prints the solved bias.
+- Regression tests: fewer than five usable measurements are refused, a known
+  clock offset is recovered, RAIM keeps good measurements, leverage sums to the
+  parameter count, Doppler compensation restores the correlation peak, and the
+  windowed search rejects out-of-window ambiguity.
+- The accuracy-calibration example reports Wilson 95% intervals and the number
+  of refused trials.
+
+### Changed
+
+- The end-to-end pipeline now requires **at least five** measurements that pass
+  the quality gates (four unknowns plus one redundancy) and fails with an
+  actionable message instead of re-admitting rejected measurements.
+- Reported quality is downgraded when the a-posteriori variance factor is above
+  3, i.e. when residuals are larger than the measurement-noise model predicts.
+- TDOA uncertainty is floored at a quarter of a sample period (was 1%) to cover
+  the parabolic peak-interpolation bias that sub-window scatter cannot see.
+- The solver only reports convergence when the relative step criterion is met;
+  the pipeline refuses to publish a non-converged fix.
+- The product page note and the advanced end-to-end control state the
+  five-satellite minimum.
+- Accuracy documentation now matches the calibration: the 3-sigma radius covers
+  about 98% of trials (2.45 sigma about 94-95%), and the median
+  `|error| / sigma` is about 0.8.
+
+### Fixed
+
+- Simulated two-station IQ applies only the differential delay and slices both
+  recordings after the larger delay, so the circular wrap of the fractional-delay
+  filter can no longer leak into the correlation window.
+- The FFT planner is cached per thread instead of being rebuilt for every
+  correlation.
+- `web/pkg/` (wasm-pack output) is ignored by Git, and `Cargo.lock` now carries
+  the real crate version.
+- The product page loads the 4.5 MB Plotly bundle only when the result map is
+  drawn, and dead `starlinkpnt.com` header links were removed.
+
 ## [0.1.6] — 2026-12-09
 
 ### Fixed

@@ -2,6 +2,9 @@
 target/
 **/target/
 
+# wasm-pack output (built by build-wasm.sh / CI, never committed)
+web/pkg/
+
 # wasm-pack Node output
 web/pkg-node/
 pkg-node/

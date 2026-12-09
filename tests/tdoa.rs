@@ -69,6 +69,121 @@ fn solver_recovers_position_noise_free() {
     let sol = solve_position_tdoa(&sats, &reference, &tdoa, Some(&reference), None).unwrap();
     assert!((sol.position_ecef - rover).norm() < 1.0);
     assert!(sol.converged);
+    // trace(H) equals the number of estimated parameters for weighted LSQ.
+    let trace: f64 = sol.leverage.iter().sum();
+    assert!((trace - 4.0).abs() < 1e-6, "leverage trace {trace}");
+    assert!(sol.leverage.iter().all(|&h| (0.0..1.0).contains(&h)));
+}
+
+#[test]
+fn leverage_grows_with_fewer_satellites() {
+    let reference = geodetic_to_ecef(59.90, 10.75, 40.0);
+    let mut rng = StdRng::seed_from_u64(7);
+    let r_orbit = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+    let mut sats = Vec::new();
+    for _ in 0..12 {
+        let theta: f64 = rng.gen_range(0.0..2.0 * std::f64::consts::PI);
+        let phi: f64 = rng.gen_range(-0.3..0.3) + 59.92f64.to_radians();
+        sats.push(Vector3::new(
+            r_orbit * phi.cos() * theta.cos(),
+            r_orbit * phi.cos() * theta.sin(),
+            r_orbit * phi.sin(),
+        ));
+    }
+    let tdoa: Vec<f64> = sats
+        .iter()
+        .map(|s| ((s - reference).norm() - (s - reference).norm()) / C)
+        .collect();
+    let many = solve_position_tdoa(&sats, &reference, &tdoa, Some(&reference), None).unwrap();
+    let few =
+        solve_position_tdoa(&sats[..5], &reference, &tdoa[..5], Some(&reference), None).unwrap();
+    // Same information spread over fewer measurements: each one matters more,
+    // so its residual is shrunk further (mean leverage = parameters / n).
+    assert!((few.leverage.iter().sum::<f64>() - 4.0).abs() < 1e-6);
+    assert!((many.leverage.iter().sum::<f64>() - 4.0).abs() < 1e-6);
+    assert!(
+        few.leverage.iter().sum::<f64>() / 5.0 > many.leverage.iter().sum::<f64>() / 12.0 * 2.0
+    );
+}
+
+#[test]
+fn clock_bias_is_recovered() {
+    let rover = geodetic_to_ecef(59.92, 10.79, 50.0);
+    let reference = geodetic_to_ecef(59.90, 10.75, 40.0);
+    let mut rng = StdRng::seed_from_u64(7);
+    let r_orbit = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+    let mut sats = Vec::new();
+    for _ in 0..12 {
+        let theta: f64 = rng.gen_range(0.0..2.0 * std::f64::consts::PI);
+        let phi: f64 = rng.gen_range(-0.3..0.3) + 59.92f64.to_radians();
+        sats.push(Vector3::new(
+            r_orbit * phi.cos() * theta.cos(),
+            r_orbit * phi.cos() * theta.sin(),
+            r_orbit * phi.sin(),
+        ));
+    }
+    let clock = 1.5e-6_f64;
+    let tdoa: Vec<f64> = sats
+        .iter()
+        .map(|s| ((s - rover).norm() - (s - reference).norm()) / C + clock)
+        .collect();
+    let sol = solve_position_tdoa(&sats, &reference, &tdoa, Some(&reference), None).unwrap();
+    assert!((sol.position_ecef - rover).norm() < 1.0);
+    assert!((sol.clock_bias_s - clock).abs() < 1e-9);
+}
+
+#[test]
+fn doppler_compensation_restores_the_peak() {
+    use starlinkpnt::signal::iq_simulator::{simulate_two_station_iq, OfdmConfig};
+    use starlinkpnt::tdoa::correlator::compensate_doppler_difference;
+
+    let config = OfdmConfig {
+        sample_rate: 5.6e6,
+        ..Default::default()
+    };
+    let (iq_a, iq_b, true_tdoa) = simulate_two_station_iq(
+        &config,
+        4e-4,
+        600e3,
+        600e3 + 900.0,
+        50e3,
+        50e3 - 20e3,
+        20.0,
+        20.0,
+        3,
+    );
+    let plain = cross_correlate_tdoa(&iq_a, &iq_b, config.sample_rate, None);
+    let comp = compensate_doppler_difference(&iq_a, &iq_b, config.sample_rate, true_tdoa, 30e3);
+    let fixed = cross_correlate_tdoa(&iq_a, &comp.iq_b, config.sample_rate, None);
+
+    // FFT resolution is fs / nfft (about 1.4 kHz for this short capture).
+    assert!(
+        (comp.delta_hz - 20e3).abs() < 1.5e3,
+        "delta {}",
+        comp.delta_hz
+    );
+    assert!((fixed.tdoa_s - true_tdoa).abs() < 1.0 / config.sample_rate);
+    assert!(fixed.peak_snr > plain.peak_snr + 3.0);
+}
+
+#[test]
+fn windowed_search_rejects_ambiguity_outside_window() {
+    let mut rng = StdRng::seed_from_u64(42);
+    let n = 16384;
+    let sig = random_iq(n, &mut rng);
+    let d = 50usize;
+    let mut delayed = vec![Complex::new(0.0, 0.0); n];
+    delayed[d..].copy_from_slice(&sig[..n - d]);
+    let fs = 10e6;
+    let truth = d as f64 / fs;
+
+    use starlinkpnt::tdoa::correlator::cross_correlate_tdoa_in_window;
+    let hit = cross_correlate_tdoa_in_window(&sig, &delayed, fs, truth, 2.0 / fs);
+    assert!((hit.tdoa_s - truth).abs() < 1.0 / fs);
+
+    // A prediction far from the truth pins the answer inside the window.
+    let miss = cross_correlate_tdoa_in_window(&sig, &delayed, fs, truth + 40.0 / fs, 2.0 / fs);
+    assert!((miss.tdoa_s - truth).abs() > 30.0 / fs);
 }
 
 #[test]

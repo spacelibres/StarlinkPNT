@@ -8,7 +8,7 @@
   <title>StarlinkPNT — 高级 / 诊断</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css?v=0.1.6" />
+  <link rel="stylesheet" href="style.css?v=0.1.7" />
   <script src="plotly.min.js" charset="utf-8"></script>
 </head>
 <body>
@@ -19,7 +19,6 @@
     </a>
     <nav class="header-links">
       <a href="index.html">产品页</a>
-      <a href="https://starlinkpnt.com" target="_blank" rel="noreferrer">starlinkpnt.com</a>
       <a href="https://github.com/spacelibres/StarlinkPNT" target="_blank" rel="noreferrer">GitHub</a>
     </nav>
   </header>
@@ -54,9 +53,9 @@
 
     <section id="tab-e2e" class="tab">
       <h2>端到端管线：OFDM IQ → 互相关 → TDOA → 定位</h2>
-      <p class="hint">IQ 仿真、FFT 互相关、定位解算全程在 WASM 中完成。</p>
+      <p class="hint">IQ 仿真、FFT 互相关、定位解算全程在 WASM 中完成。至少需要 5 颗卫星通过质量检查，否则管线会拒绝给出位置。</p>
       <div class="controls">
-        <label>卫星数 <input id="e2e-n" type="number" value="8" min="4" max="32" /></label>
+        <label>卫星数 <input id="e2e-n" type="number" value="8" min="5" max="32" /></label>
         <label>SNR [dB] <input id="e2e-snr" type="number" value="15" step="1" /></label>
         <label>随机种子 <input id="e2e-seed" type="number" value="42" /></label>
         <button id="btn-e2e">运行管线</button>
@@ -221,6 +220,6 @@
     <div class="footer-tagline">Signals of Opportunity · <span id="version">loading…</span></div>
     <div class="footer-meta">Advanced Diagnostics · 所有数值计算由 Rust/WASM 执行 · UI 仅负责传参与绘图</div>
   </footer>
-  <script type="module" src="app.js?v=0.1.6"></script>
+  <script type="module" src="app.js?v=0.1.7"></script>
 </body>
 </html>

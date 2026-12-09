@@ -31,6 +31,9 @@ pub struct TdoaSolution {
     pub weighted_rms_m: f64,
     pub gdop: f64,
     pub pdop: f64,
+    /// Diagonal of the weighted hat matrix per measurement (0..1). A value
+    /// close to 1 means the measurement largely determines its own residual.
+    pub leverage: Vec<f64>,
     /// Formal position covariance in ECEF + clock [m^2].
     pub covariance: Option<Matrix4<f64>>,
     /// Formal horizontal 1-sigma [m] (east + north combined).
@@ -184,7 +187,9 @@ fn solve_internal(
         let step_fixed = Vector4::new(step[0], step[1], step[2], step[3]);
         x += step_fixed;
 
-        if step_fixed.norm() < 1e-9 {
+        // Relative to the ECEF coordinate magnitude: an absolute metre-scale
+        // threshold sits below the rounding noise of the iteration.
+        if step_fixed.norm() <= 1e-10 * (1.0 + x.norm()) {
             converged = true;
             break;
         }
@@ -240,6 +245,25 @@ fn solve_internal(
         .as_ref()
         .map(|q| Matrix4::from_fn(|i, j| q[(i, j)] * scale));
 
+    let leverage: Vec<f64> = q.as_ref().map_or_else(
+        || vec![f64::NAN; n_sats],
+        |q| {
+            let q4 = Matrix4::from_fn(|i, j| q[(i, j)]);
+            (0..n_sats)
+                .map(|i| {
+                    let w = weights.map(|w| w[i]).unwrap_or(1.0);
+                    let ji: Vector4<f64> = Vector4::new(
+                        j_final[(i, 0)],
+                        j_final[(i, 1)],
+                        j_final[(i, 2)],
+                        j_final[(i, 3)],
+                    );
+                    (w * ji.dot(&(q4 * ji))).clamp(0.0, 1.0)
+                })
+                .collect()
+        },
+    );
+
     let (sigma_h_m, sigma_v_m, sigma_3d_m) = if let Some(q) = q.as_ref() {
         let position = Vector3::new(x[0], x[1], x[2]);
         let (lat, lon, _) = ecef_to_geodetic(position.x, position.y, position.z);
@@ -271,13 +295,14 @@ fn solve_internal(
         weighted_rms_m,
         gdop,
         pdop,
+        leverage,
         covariance,
         sigma_h_m,
         sigma_v_m,
         sigma_3d_m,
         variance_factor,
         n_satellites: n_sats,
-        converged: converged || rms_m.is_finite(),
+        converged,
     })
 }
 

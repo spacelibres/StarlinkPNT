@@ -1,4 +1,4 @@
-import init, * as wasm from "./pkg/starlinkpnt_wasm.js?v=0.1.6";
+import init, * as wasm from "./pkg/starlinkpnt_wasm.js?v=0.1.7";
 
 const $ = (id) => document.getElementById(id);
 const num = (id) => parseFloat($(id).value);

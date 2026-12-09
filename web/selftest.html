@@ -6,7 +6,7 @@
   <title>StarlinkPNT — WASM 自检</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css?v=0.1.6" />
+  <link rel="stylesheet" href="style.css?v=0.1.7" />
 </head>
 <body>
   <header class="site-header">
@@ -17,7 +17,6 @@
     <nav class="header-links">
       <a href="index.html">产品页</a>
       <a href="advanced.html">高级 / 诊断</a>
-      <a href="https://starlinkpnt.com" target="_blank" rel="noreferrer">starlinkpnt.com</a>
     </nav>
   </header>
 
@@ -33,7 +32,7 @@
   </footer>
 
   <script type="module">
-    import init, * as wasm from "./pkg/starlinkpnt_wasm.js?v=0.1.6";
+    import init, * as wasm from "./pkg/starlinkpnt_wasm.js?v=0.1.7";
 
     try {
       await init();

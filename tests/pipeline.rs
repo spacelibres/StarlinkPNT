@@ -37,6 +37,44 @@ fn accuracy_reflects_geometry() {
 }
 
 #[test]
+fn too_few_usable_satellites_is_an_error() {
+    // Four measurements determine four unknowns exactly: no residual is left
+    // to check the fix, so the pipeline must refuse instead of reporting one.
+    let mut opts = demo_opts(42);
+    opts.n_satellites = 4;
+    let err = match run_e2e_pipeline(&opts) {
+        Ok(_) => panic!("four satellites must not produce a solution"),
+        Err(e) => e.to_string(),
+    };
+    assert!(err.contains("至少需要 5"), "{err}");
+}
+
+#[test]
+fn clock_offset_near_window_edge_is_flagged() {
+    let base = run_e2e_pipeline(&demo_opts(42)).unwrap();
+
+    let mut opts = demo_opts(42);
+    opts.clock_offset_s = 3.5e-6;
+    let res = run_e2e_pipeline(&opts).unwrap();
+    // The common offset is absorbed by the inter-station clock state.
+    assert!(res.error_3d_m < base.error_3d_m + 1.0);
+    assert!((res.clock_bias_s - opts.clock_offset_s).abs() < 1e-8);
+    assert!(res.suggestions.iter().any(|s| s.contains("站间钟差")));
+}
+
+#[test]
+fn good_data_is_not_rejected_by_raim() {
+    for seed in 0..8u64 {
+        let res = run_e2e_pipeline(&demo_opts(500 + seed)).unwrap();
+        assert_eq!(
+            res.n_satellites_used, 8,
+            "seed {seed}: {:?}",
+            res.suggestions
+        );
+    }
+}
+
+#[test]
 #[ignore = "slow Monte-Carlo calibration; run with: cargo test --release -- --ignored"]
 fn predicted_accuracy_matches_actual() {
     let mut ratios = Vec::new();

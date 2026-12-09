@@ -10,8 +10,18 @@ use num_complex::Complex;
 use rand::Rng;
 use rand_distr::StandardNormal;
 use rustfft::FftPlanner;
+use std::cell::RefCell;
 
 use crate::core::C;
+
+thread_local! {
+    // FFT planning is expensive; the planner caches plans per size.
+    static FFT_PLANNER: RefCell<FftPlanner<f64>> = RefCell::new(FftPlanner::new());
+}
+
+fn with_planner<T>(f: impl FnOnce(&mut FftPlanner<f64>) -> T) -> T {
+    FFT_PLANNER.with(|p| f(&mut p.borrow_mut()))
+}
 
 /// Result of a TDOA cross-correlation.
 pub struct TdoaResult {
@@ -32,9 +42,7 @@ fn cross_correlate_between(
     let n = iq_a.len().min(iq_b.len());
     let nfft = (2 * n - 1).next_power_of_two();
 
-    let mut planner = FftPlanner::<f64>::new();
-    let fwd = planner.plan_fft_forward(nfft);
-    let inv = planner.plan_fft_inverse(nfft);
+    let (fwd, inv) = with_planner(|p| (p.plan_fft_forward(nfft), p.plan_fft_inverse(nfft)));
 
     let mut a = vec![Complex::new(0.0, 0.0); nfft];
     let mut b = vec![Complex::new(0.0, 0.0); nfft];
@@ -75,6 +83,11 @@ fn cross_correlate_between(
         }
     }
 
+    // Refine to a fractional lag with a parabola through the integer peak.
+    // The cyclic prefix gives the OFDM autocorrelation random sidelobes within
+    // a sample of the peak, so this carries a bias of up to about half a
+    // sample; `estimate_tdoa_uncertainty*` floors the measurement sigma to
+    // account for it.
     let mut tdoa_coarse = lags[best];
     if best > 0 && best + 1 < nfft {
         let y0 = xcorr[best - 1];
@@ -88,7 +101,7 @@ fn cross_correlate_between(
     }
 
     let mut slice: Vec<f64> = xcorr[lo..hi].to_vec();
-    slice.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    slice.sort_by(|a, b| a.total_cmp(b));
     let noise_floor = slice[slice.len() / 2];
     let peak_val = xcorr[best];
     let peak_snr = if noise_floor > 0.0 {
@@ -165,7 +178,10 @@ pub struct TdoaUncertainty {
 }
 
 fn uncertainty_from_estimates(estimates: Vec<f64>, sample_rate: f64) -> TdoaUncertainty {
-    let floor = 0.01 / sample_rate;
+    // The sub-window scatter only sees random error. The parabolic peak
+    // interpolation adds a deterministic bias of up to about half a sample
+    // that is identical in every window, so floor sigma at a quarter sample.
+    let floor = 0.25 / sample_rate;
     let kk = estimates.len();
     if kk < 2 {
         return TdoaUncertainty {
@@ -195,8 +211,9 @@ fn uncertainty_from_estimates(estimates: Vec<f64>, sample_rate: f64) -> TdoaUnce
 /// with SNR, bandwidth, integration time and per-window decorrelation, and was
 /// validated against Monte-Carlo truth to be unbiased (ratio ~1.0).
 ///
-/// The result is floored at 1% of one sample period so that noiseless data does
-/// not produce an unrealistically tiny uncertainty.
+/// The result is floored at a quarter of one sample period: noiseless data
+/// would otherwise produce an unrealistically tiny uncertainty, and the
+/// peak-interpolation bias is invisible to the scatter.
 pub fn estimate_tdoa_uncertainty(
     iq_a: &[Complex<f64>],
     iq_b: &[Complex<f64>],
@@ -301,9 +318,7 @@ pub fn estimate_doppler_difference(
 
     let nfft = count.next_power_of_two();
     y.resize(nfft, Complex::new(0.0, 0.0));
-    FftPlanner::<f64>::new()
-        .plan_fft_forward(nfft)
-        .process(&mut y);
+    with_planner(|p| p.plan_fft_forward(nfft)).process(&mut y);
 
     let max_bin = ((max_offset_hz * nfft as f64 / sample_rate).ceil() as usize).min(nfft / 2);
     let mut best_k = 0i64;

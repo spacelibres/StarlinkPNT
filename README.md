@@ -45,16 +45,20 @@ The pipeline applies, entirely inside Rust/WASM:
 3. **Data-driven measurement uncertainty** from sub-window scatter (standard error
    of the per-window TDOA estimates).
 4. **Robust gating** of weak-correlation and large-scatter measurements, plus
-   residual-based (RAIM-style) fault rejection.
+   residual-based (RAIM-style) fault rejection with studentized residuals.
+   A fix is only reported when at least **five** measurements survive gating:
+   four unknowns need four observations and the fifth leaves a residual to check.
 5. **Weighted least-squares covariance** with `1/sigma^2` weights, rotated to ENU.
    The headline is a conservative **95% horizontal radius (3 sigma)**; the
    underlying horizontal/vertical 1-sigma values are shown in the details.
 
 Calibration is validated empirically (`examples/accuracy_calibration.rs` and an
-ignored Monte-Carlo test): the median of `|error| / sigma` is near 1 and the
-3-sigma radius covers about 92–96% of trials. The estimate covers measurement noise
-and residual mismatch **but not ephemeris error** — a stale TLE will dominate
-real-world accuracy and must be refreshed before deployment.
+ignored Monte-Carlo test): the median of `|error| / sigma` is about 0.8 (the
+estimate is deliberately conservative) and the 3-sigma radius covers about 98% of
+trials, while the Gaussian 2.45-sigma radius covers about 94–95%. The estimate
+covers measurement noise and residual mismatch **but not ephemeris error** — a
+stale TLE will dominate real-world accuracy and must be refreshed before
+deployment.
 
 ## Quick start
 
@@ -136,15 +140,15 @@ StarlinkPNT follows `MAJOR.MINOR.PATCH` (starting from `0.0.0`) and increments
 the **smallest** component on every release. Every release must include:
 
 1. an entry in [`CHANGELOG.md`](CHANGELOG.md), and
-2. a Git tag named `vMAJOR.MINOR.PATCH` (for example `v0.1.6`).
+2. a Git tag named `vMAJOR.MINOR.PATCH` (for example `v0.1.7`).
 
-Current version: **0.1.6**.
+Current version: **0.1.7**.
 
 After committing the version bump and changelog entry, create and push the tag
 with the release guard:
 
 ```bash
-./scripts/release.sh 0.1.6
+./scripts/release.sh 0.1.7
 ```
 
 The script refuses to tag when the working tree is dirty, when the `Cargo.toml`

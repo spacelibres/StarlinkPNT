@@ -5,7 +5,7 @@
 //! least-squares solver to a formal horizontal/vertical position uncertainty.
 //! This is what the product reports as "accuracy".
 
-use anyhow::Result;
+use anyhow::{bail, Result};
 use nalgebra::Vector3;
 
 use crate::core::coordinates::{ecef_to_enu, geodetic_to_ecef};
@@ -19,10 +19,20 @@ use crate::tdoa::solver::{solve_position_tdoa_with_sigma, TdoaSolution};
 
 /// Radius factor for a conservative 95% horizontal error.
 ///
-/// A Gaussian 2-D 95% radius is `sqrt(-2 ln 0.05) = 2.4477`. Residual-based
-/// position errors have heavier tails, so `3.0` gives an empirically calibrated
-/// 92-96% coverage (validated in `examples/accuracy_calibration.rs`).
+/// A Gaussian 2-D 95% radius is `sqrt(-2 ln 0.05) = 2.4477`. The headline uses
+/// `3.0` so that it stays conservative under residual mismatch: calibrated on
+/// the end-to-end simulation it covers about 98% of trials, while the 2.45
+/// radius covers about 94-95% (`examples/accuracy_calibration.rs`).
 const CIRCULAR_95: f64 = 3.0;
+
+/// Minimum number of usable measurements for a solution with integrity.
+///
+/// Four unknowns (x, y, z, inter-station clock) need four observations; the
+/// fifth is the minimum that leaves a residual to check the solution against.
+pub const MIN_SATELLITES: usize = 5;
+
+/// Standardized residual above which a measurement is rejected (RAIM).
+const RAIM_Z_REJECT: f64 = 4.0;
 
 /// Result of the end-to-end pipeline test.
 pub struct PipelineResult {
@@ -51,6 +61,8 @@ pub struct PipelineResult {
     pub quality: String,
     pub suggestions: Vec<String>,
     pub converged: bool,
+    /// Solved inter-station clock bias [s].
+    pub clock_bias_s: f64,
 }
 
 /// Pipeline options.
@@ -72,6 +84,8 @@ pub struct PipelineOptions {
     pub n_windows: usize,
     /// Maximum Doppler difference between stations to search [Hz].
     pub max_doppler_offset_hz: f64,
+    /// Inter-station clock offset added to every TDOA measurement [s].
+    pub clock_offset_s: f64,
 }
 
 impl Default for PipelineOptions {
@@ -90,6 +104,7 @@ impl Default for PipelineOptions {
             min_corr_snr_db: 8.0,
             n_windows: 4,
             max_doppler_offset_hz: 10_000.0,
+            clock_offset_s: 0.0,
         }
     }
 }
@@ -108,23 +123,27 @@ fn solve_with_raim(
         let g: Vec<f64> = keep.iter().map(|&i| sigma[i]).collect();
         let sol = solve_position_tdoa_with_sigma(&s, reference, &t, Some(reference), &g)?;
 
-        if keep.len() <= 6 || sol.residuals_m.len() != keep.len() {
+        if keep.len() <= MIN_SATELLITES || sol.residuals_m.len() != keep.len() {
             return Ok(sol);
         }
 
-        // Standardized residuals; floor sigma at 1 m so that unrealistically
-        // small window-scatter values cannot trigger rejection of good data.
+        // Studentized residuals: the raw residual is shrunk by the leverage
+        // of the measurement, so divide by sqrt(1 - h_ii) before testing.
+        // Sigma is floored at 1 m so that unrealistically small window-scatter
+        // values cannot trigger rejection of good data.
         let mut worst = 0usize;
         let mut worst_z = 0.0f64;
         for j in 0..keep.len() {
-            let z = sol.residuals_m[j].abs() / sigma[keep[j]].max(1.0);
+            let h = sol.leverage.get(j).copied().unwrap_or(0.0);
+            let shrink = (1.0 - h).max(1e-6).sqrt();
+            let z = sol.residuals_m[j].abs() / (sigma[keep[j]].max(1.0) * shrink);
             if z > worst_z {
                 worst_z = z;
                 worst = j;
             }
         }
 
-        if !worst_z.is_finite() || worst_z <= 8.0 {
+        if !worst_z.is_finite() || worst_z <= RAIM_Z_REJECT {
             return Ok(sol);
         }
         keep.remove(worst);
@@ -136,17 +155,18 @@ fn quality_and_suggestions(
     sigma_h: f64,
     sigma_v: f64,
     gdop: f64,
-    _variance_factor: f64,
+    variance_factor: f64,
 ) -> (&'static str, Vec<String>) {
     let mut notes = Vec::new();
 
-    if used < 4 {
-        notes.push("可见卫星不足 4 颗，无法定位。".to_string());
-    } else if used < 6 {
+    if used < MIN_SATELLITES + 1 {
         notes.push("卫星数偏少，建议等待更多卫星经过。".to_string());
     }
     if gdop.is_finite() && gdop > 10.0 {
         notes.push("卫星几何较差（GDOP 偏大），精度受限。".to_string());
+    }
+    if variance_factor.is_finite() && variance_factor > 3.0 {
+        notes.push("残差明显大于测量噪声，结果可能存在未建模误差。".to_string());
     }
     if sigma_h.is_finite() && sigma_h > 50.0 {
         notes.push("水平精度较差，建议延长观测时间或提高信号质量。".to_string());
@@ -155,9 +175,10 @@ fn quality_and_suggestions(
         notes.push("垂直精度较弱，海拔结果仅供参考。".to_string());
     }
 
-    let quality = if used >= 8 && gdop.is_finite() && gdop < 5.0 && sigma_h < 5.0 {
+    let consistent = variance_factor.is_finite() && variance_factor < 3.0;
+    let quality = if used >= 8 && gdop.is_finite() && gdop < 5.0 && sigma_h < 5.0 && consistent {
         "优"
-    } else if used >= 5 && gdop.is_finite() && gdop < 10.0 && sigma_h < 50.0 {
+    } else if used >= 5 && gdop.is_finite() && gdop < 10.0 && sigma_h < 50.0 && consistent {
         "良"
     } else {
         "差"
@@ -243,7 +264,7 @@ pub fn run_e2e_pipeline(opts: &PipelineOptions) -> Result<PipelineResult> {
     let all_idx: Vec<usize> = (0..measured.len()).collect();
     let median = |xs: &[f64]| {
         let mut v: Vec<f64> = xs.to_vec();
-        v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        v.sort_by(|a, b| a.total_cmp(b));
         if v.is_empty() {
             f64::NAN
         } else {
@@ -256,7 +277,7 @@ pub fn run_e2e_pipeline(opts: &PipelineOptions) -> Result<PipelineResult> {
     // whose window scatter is grossly large (multipath / sync glitches).
     let psnr_gate = opts.min_corr_snr_db.max(median_snr - 6.0);
     let sigma_gate = (8.0 * median_sigma).max(100.0);
-    let mut good_idx: Vec<usize> = all_idx
+    let good_idx: Vec<usize> = all_idx
         .iter()
         .copied()
         .filter(|&i| {
@@ -267,25 +288,23 @@ pub fn run_e2e_pipeline(opts: &PipelineOptions) -> Result<PipelineResult> {
         })
         .collect();
 
-    // If gating leaves too few, fall back to the best four by peak SNR.
-    if good_idx.len() < 4 {
-        let mut ranked = all_idx.clone();
-        ranked.sort_by(|&a, &b| {
-            corr_snr[b]
-                .partial_cmp(&corr_snr[a])
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then(
-                    sigma_m[a]
-                        .partial_cmp(&sigma_m[b])
-                        .unwrap_or(std::cmp::Ordering::Equal),
-                )
-        });
-        good_idx = ranked.into_iter().take(4.min(measured.len())).collect();
+    // A solution without a residual to check has no integrity: report the
+    // shortage instead of re-admitting rejected measurements.
+    if good_idx.len() < MIN_SATELLITES {
+        bail!(
+            "可用测量不足：{} 颗卫星中只有 {} 颗通过质量检查（至少需要 {} 颗），无法可靠定位。",
+            measured.len(),
+            good_idx.len(),
+            MIN_SATELLITES
+        );
     }
     let used_idx = good_idx;
 
     let used_sats: Vec<Vector3<f64>> = used_idx.iter().map(|&i| sat_positions[i]).collect();
-    let used_tdoa: Vec<f64> = used_idx.iter().map(|&i| measured[i]).collect();
+    let used_tdoa: Vec<f64> = used_idx
+        .iter()
+        .map(|&i| measured[i] + opts.clock_offset_s)
+        .collect();
     let used_sigma: Vec<f64> = used_idx
         .iter()
         .map(|&i| {
@@ -309,6 +328,10 @@ pub fn run_e2e_pipeline(opts: &PipelineOptions) -> Result<PipelineResult> {
 
     let solution = solve_with_raim(&used_sats, &ref_ecef, &used_tdoa, &used_sigma)?;
 
+    if !solution.converged {
+        bail!("定位解算未收敛，请检查卫星几何与观测质量。");
+    }
+
     let error_ecef = solution.position_ecef - rover_ecef;
     let error_3d = error_ecef.norm();
     let error_enu = ecef_to_enu(&error_ecef, opts.rover_lat, opts.rover_lon);
@@ -324,13 +347,20 @@ pub fn run_e2e_pipeline(opts: &PipelineOptions) -> Result<PipelineResult> {
     let accuracy_95 = accuracy_h * CIRCULAR_95;
 
     let used = used_idx.len();
-    let (quality, suggestions) = quality_and_suggestions(
+    let (quality, mut suggestions) = quality_and_suggestions(
         used,
         accuracy_h,
         accuracy_v,
         solution.gdop,
         solution.variance_factor,
     );
+
+    // The orbit-assisted search window assumes the inter-station clock offset is
+    // small. A solved clock bias near the window edge means the true peak may
+    // have fallen outside the search: flag it instead of trusting the fix.
+    if solution.clock_bias_s.abs() >= 0.8 * search_half_width_s {
+        suggestions.push("站间钟差接近搜索窗口边缘，请检查两站时间同步。".to_string());
+    }
 
     Ok(PipelineResult {
         position_ecef: solution.position_ecef,
@@ -353,5 +383,6 @@ pub fn run_e2e_pipeline(opts: &PipelineOptions) -> Result<PipelineResult> {
         quality: quality.to_string(),
         suggestions,
         converged: solution.converged,
+        clock_bias_s: solution.clock_bias_s,
     })
 }

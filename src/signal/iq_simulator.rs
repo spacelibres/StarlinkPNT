@@ -174,27 +174,43 @@ pub fn simulate_two_station_iq(
 ) -> (Vec<Complex<f64>>, Vec<Complex<f64>>, f64) {
     let mut rng = StdRng::seed_from_u64(seed);
 
-    let n_samples = (duration_s * config.sample_rate) as usize;
-    let n_symbols = n_samples.div_ceil(config.symbol_samples()) + 1;
-
-    let mut tx_signal = generate_ofdm_frame(config, Some(n_symbols), &mut rng);
-    let target_len = n_samples + 10_000;
-    tx_signal.truncate(target_len);
-
     let delay_a_s = range_a_m / C;
     let delay_b_s = range_b_m / C;
     // Correlator returns (range_a - range_b) / C; keep the same convention.
     let true_tdoa_s = (range_a_m - range_b_m) / C;
 
-    let mut iq_a = apply_delay(&tx_signal, config.sample_rate, delay_a_s);
+    // Only the differential delay matters. Dropping the common integer part
+    // keeps the transmit signal short, and slicing after the larger delay
+    // keeps the circular wrap of `apply_delay` out of both recordings.
+    let delay_a = delay_a_s * config.sample_rate;
+    let delay_b = delay_b_s * config.sample_rate;
+    let base = delay_a.min(delay_b).floor();
+    let lead = (delay_a.max(delay_b) - base).ceil() as usize + 1;
+
+    let n_samples = (duration_s * config.sample_rate) as usize;
+    let n_symbols = (n_samples + lead).div_ceil(config.symbol_samples()) + 1;
+
+    let mut tx_signal = generate_ofdm_frame(config, Some(n_symbols), &mut rng);
+    tx_signal.truncate(n_samples + lead + 1);
+
+    let mut iq_a = apply_delay(
+        &tx_signal,
+        config.sample_rate,
+        (delay_a - base) / config.sample_rate,
+    );
+    iq_a = iq_a[lead..lead + n_samples].to_vec();
+    let mut iq_b = apply_delay(
+        &tx_signal,
+        config.sample_rate,
+        (delay_b - base) / config.sample_rate,
+    );
+    iq_b = iq_b[lead..lead + n_samples].to_vec();
+
     iq_a = apply_doppler(&iq_a, config.sample_rate, doppler_a_hz);
     iq_a = add_awgn(&iq_a, snr_a_db, &mut rng);
-    iq_a.truncate(n_samples);
 
-    let mut iq_b = apply_delay(&tx_signal, config.sample_rate, delay_b_s);
     iq_b = apply_doppler(&iq_b, config.sample_rate, doppler_b_hz);
     iq_b = add_awgn(&iq_b, snr_b_db, &mut rng);
-    iq_b.truncate(n_samples);
 
     (iq_a, iq_b, true_tdoa_s)
 }

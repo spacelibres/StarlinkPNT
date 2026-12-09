@@ -1,4 +1,4 @@
-import init, * as wasm from "./pkg/starlinkpnt_wasm.js?v=0.1.6";
+import init, * as wasm from "./pkg/starlinkpnt_wasm.js?v=0.1.7";
 
 const $ = (id) => document.getElementById(id);
 const fmt = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : "—");
@@ -25,6 +25,24 @@ function qualityClass(q) {
   if (q === "优") return "q-good";
   if (q === "良") return "q-warn";
   return "q-bad";
+}
+
+// Plotly (4.5 MB) is only needed for the result map; load it on first use so
+// it does not block the first paint or the WASM startup.
+let plotlyReady = null;
+function loadPlotly() {
+  if (window.Plotly) return Promise.resolve(window.Plotly);
+  if (!plotlyReady) {
+    plotlyReady = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "plotly.min.js";
+      s.charset = "utf-8";
+      s.onload = () => resolve(window.Plotly);
+      s.onerror = () => reject(new Error("地图库加载失败"));
+      document.head.appendChild(s);
+    });
+  }
+  return plotlyReady;
 }
 
 function drawMap(r, ref) {
@@ -79,7 +97,12 @@ function drawMap(r, ref) {
       bgcolor: "#071424",
     },
   };
-  Plotly.newPlot("map", traces, layout, { displayModeBar: false });
+  $("map").textContent = "地图加载中…";
+  loadPlotly()
+    .then((Plotly) => Plotly.newPlot("map", traces, layout, { displayModeBar: false }))
+    .catch((err) => {
+      $("map").textContent = "地图不可用：" + err.message;
+    });
 }
 
 function renderSuggestions(notes) {
