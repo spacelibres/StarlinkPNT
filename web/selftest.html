@@ -10,12 +10,8 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="index.html">
+    <a class="brand" href="index.html" aria-label="StarlinkPNT">
       <img src="assets/logo-icon-reverse.svg" alt="StarlinkPNT" />
-      <span class="brand-block">
-        <span class="brand-name">Starlink<span>PNT</span></span>
-        <span class="brand-sub">WASM Self-test</span>
-      </span>
     </a>
     <nav class="header-links">
       <a href="index.html">产品页</a>
@@ -30,11 +26,23 @@
     <pre id="out">running…</pre>
   </main>
 
+  <footer>
+    <a class="brand footer-brand" href="index.html" aria-label="StarlinkPNT">
+      <img src="assets/logo-icon-reverse.svg" alt="StarlinkPNT" />
+      <span class="brand-block">
+        <span class="brand-name">Starlink<span>PNT</span></span>
+        <span class="brand-sub">Signals of Opportunity · <span id="version">loading…</span></span>
+      </span>
+    </a>
+    <div class="footer-meta">WASM Self-test · starlinkpnt.com</div>
+  </footer>
+
   <script type="module">
     import init, * as wasm from "./pkg/starlinkpnt_wasm.js";
 
     try {
       await init();
+      document.getElementById("version").textContent = "v" + wasm.version();
 
       const demo = wasm.demo_tdoa_case(12, 5, 42);
       const sol = wasm.solve_tdoa(demo.sat_positions, demo.reference, demo.tdoa_ns);

@@ -13,12 +13,8 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="index.html">
+    <a class="brand" href="index.html" aria-label="StarlinkPNT">
       <img src="assets/logo-icon-reverse.svg" alt="StarlinkPNT" />
-      <span class="brand-block">
-        <span class="brand-name">Starlink<span>PNT</span></span>
-        <span class="brand-sub">Advanced Diagnostics · <span id="version">loading…</span></span>
-      </span>
     </a>
     <nav class="header-links">
       <a href="index.html">产品页</a>
@@ -220,7 +216,16 @@
     </section>
   </main>
 
-  <footer>所有数值计算由 Rust 编译为 WebAssembly 执行 · UI 仅负责传参与绘图</footer>
+  <footer>
+    <a class="brand footer-brand" href="index.html" aria-label="StarlinkPNT">
+      <img src="assets/logo-icon-reverse.svg" alt="StarlinkPNT" />
+      <span class="brand-block">
+        <span class="brand-name">Starlink<span>PNT</span></span>
+        <span class="brand-sub">Signals of Opportunity · <span id="version">loading…</span></span>
+      </span>
+    </a>
+    <div class="footer-meta">Advanced Diagnostics · 所有数值计算由 Rust/WASM 执行 · UI 仅负责传参与绘图</div>
+  </footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>
