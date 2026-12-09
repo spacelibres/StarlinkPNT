@@ -136,9 +136,19 @@ StarlinkPNT follows `MAJOR.MINOR.PATCH` (starting from `0.0.0`) and increments
 the **smallest** component on every release. Every release must include:
 
 1. an entry in [`CHANGELOG.md`](CHANGELOG.md), and
-2. a Git tag named `vMAJOR.MINOR.PATCH` (for example `v0.1.1`).
+2. a Git tag named `vMAJOR.MINOR.PATCH` (for example `v0.1.3`).
 
-Current version: **0.1.1**.
+Current version: **0.1.3**.
+
+After committing the version bump and changelog entry, create and push the tag
+with the release guard:
+
+```bash
+./scripts/release.sh 0.1.3
+```
+
+The script refuses to tag when the working tree is dirty, when the `Cargo.toml`
+version or changelog entry does not match, or when `HEAD` is already tagged.
 
 ## Links
 

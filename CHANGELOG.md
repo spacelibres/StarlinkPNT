@@ -6,6 +6,18 @@ Versioning follows `MAJOR.MINOR.PATCH` starting from `0.0.0`; every release
 increments the smallest component. Each release ships with a Git tag
 `vMAJOR.MINOR.PATCH`.
 
+## [0.1.3] — 2026-12-09
+
+### Added
+
+- `scripts/release.sh`: release guard that refuses to tag an unchanged commit,
+  checks the `Cargo.toml` version and `CHANGELOG.md` entry, then creates and
+  pushes the `vX.Y.Z` tag.
+
+### Changed
+
+- No positioning algorithm changes in this release.
+
 ## [0.1.2] — 2026-12-09
 
 ### Changed
