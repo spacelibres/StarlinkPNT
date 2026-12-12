@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/assets/logo-icon-primary.svg" width="80" alt="LeoSOP logo" />
+  <img src="web/assets/logo-icon-primary.svg?v=0.1.8" width="80" alt="LeoSOP logo" />
 </p>
 
 <h1 align="center">LeoSOP</h1>
