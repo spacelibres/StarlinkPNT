@@ -155,6 +155,15 @@ with the release guard:
 The script refuses to tag when the working tree is dirty, when the `Cargo.toml`
 version or changelog entry does not match, or when `HEAD` is already tagged.
 
+## Brand
+
+The web app follows the [spacelibre visual identity](https://vi.spacelibre.cn/):
+use only the official vector files in `web/assets/spacelibre-*.svg`, keep the
+25% clear space and the 240 px (horizontal) / 48 px (icon) minimum sizes, and do
+not stretch, rotate, recolor or add effects to the logo. Color, type and spacing
+tokens come from the electric-orbit palette, Arial/Consolas typography and the
+8 px spacing scale.
+
 ## Disclaimer
 
 LeoSOP is an independent research project. It is not affiliated with, endorsed
