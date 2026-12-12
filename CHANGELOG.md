@@ -7,6 +7,13 @@ increments the smallest component. Each release ships with a Git tag
 `vMAJOR.MINOR.PATCH`. Historical entries below keep their original dates; brand
 references have been normalized to **LeoSOP**.
 
+## [0.1.12] — 2026-12-12
+
+### Changed
+
+- Result summaries now use the VI card surface and 24 px padding, matching the
+  rule-card treatment used by the rest of the page.
+
 ## [0.1.11] — 2026-12-12
 
 ### Changed
