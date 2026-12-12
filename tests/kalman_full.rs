@@ -1,7 +1,7 @@
 use nalgebra::Vector3;
 
-use starlinkpnt::core::coordinates::geodetic_to_ecef;
-use starlinkpnt::kalman_full::{
+use leosop::core::coordinates::geodetic_to_ecef;
+use leosop::kalman_full::{
     build_layout, create_full_ekf, iono_delay_correction, predict_full, simulate_full_ekf,
     tropo_slant_delay, update_doppler_full, update_iono_constraint, update_sat_clock_constraint,
     update_tdoa_full, update_ztd_constraint, ProcessNoise,
@@ -9,7 +9,7 @@ use starlinkpnt::kalman_full::{
 
 const KU: f64 = 11.325e9;
 
-fn state4() -> starlinkpnt::kalman_full::FullEkfState {
+fn state4() -> leosop::kalman_full::FullEkfState {
     let pos = geodetic_to_ecef(59.92, 10.75, 30.0);
     create_full_ekf(pos, &[1, 2, 3, 4], 0, 200.0, 5.0)
 }
@@ -201,7 +201,7 @@ fn process_noise_default() {
 }
 
 fn tdoa_scenario() -> (
-    starlinkpnt::kalman_full::FullEkfState,
+    leosop::kalman_full::FullEkfState,
     Vec<Vector3<f64>>,
     Vector3<f64>,
     Vec<f64>,

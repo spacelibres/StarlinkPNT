@@ -1,4 +1,4 @@
-# Hardware Guide — StarlinkPNT
+# Hardware Guide — LeoSOP
 
 Przewodnik zakupowy: od pierwszych testów do produkcyjnego systemu TDOA.
 
@@ -10,7 +10,7 @@ w setupie produkcyjnym.
 ## Łańcuch sygnałowy
 
 ```
-Starlink (Ku-band 10.7–12.75 GHz)
+LEO (Ku-band 10.7–12.75 GHz)
         │
         ▼
 ┌───────────────┐
@@ -46,7 +46,7 @@ Starlink (Ku-band 10.7–12.75 GHz)
 
 ## Etap 1 — Pierwsze testy (PLN ~350-500)
 
-Cel: złapać i zobaczyć rzeczywisty sygnał Starlink w IF.
+Cel: złapać i zobaczyć rzeczywisty sygnał LEO w IF.
 
 | Element | Cena (PLN) | Model / uwagi | Rola w produkcji |
 |---------|-----------|----------------|------------------|
@@ -69,13 +69,13 @@ cargo run -- sim-e2e --n-sats 8 --snr-db 15
 ```
 
 **Oczekiwany wynik:** widoczne sygnały z dryftem Dopplerowskim 1-150 kHz/s
-na waterfallu; detektor raportuje kandydatów Starlink z confidence > 0.5.
+na waterfallu; detektor raportuje kandydatów LEO z confidence > 0.5.
 
 ---
 
 ## Etap 2 — Upgrade SDR (PLN ~2000-5500)
 
-Cel: pełna szerokość kanału Starlink (240 MHz), precyzyjny zegar.
+Cel: pełna szerokość kanału LEO (240 MHz), precyzyjny zegar.
 
 | Element | Cena (PLN) | Model / uwagi | Rola w produkcji |
 |---------|-----------|----------------|------------------|
@@ -125,7 +125,7 @@ Wartości domyślne zdefiniowane w `src/core/mod.rs`:
 
 | Parametr | Wartość | Opis |
 |----------|---------|------|
-| Ku-band min | 10.7 GHz | Dolna granica pasma Starlink |
+| Ku-band min | 10.7 GHz | Dolna granica pasma LEO |
 | Ku-band max | 12.75 GHz | Górna granica pasma |
 | Ku-band center | 11.7 GHz | Typowa częstotliwość środkowa |
 | LNB LO (low) | 9.75 GHz | Oscylator lokalny — pasmo niskie |
@@ -160,7 +160,7 @@ System obsługuje formaty ze wszystkich popularnych narzędzi SDR:
 Przed zakupem sprzętu możesz testować pipeline na publicznie dostępnych nagraniach:
 
 1. **Zenodo** — akademickie datasety satelitarne IQ
-2. **GitHub gr-starlink** — projekt GNU Radio do odbioru Starlink
+2. **GitHub gr-leo** — projekt GNU Radio do odbioru LEO
 3. **Reddit r/RTLSDR** — community nagrania z różnych zakresów
 4. **SigIDWiki** — identyfikacja sygnałów z przykładowymi nagraniami
 5. **IQEngine** (iqengine.org) — przeglądarka nagrań IQ online

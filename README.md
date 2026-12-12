@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="web/assets/logo-icon-primary.svg" width="80" alt="StarlinkPNT logo" />
+  <img src="web/assets/logo-icon-primary.svg" width="80" alt="LeoSOP logo" />
 </p>
 
-<h1 align="center">StarlinkPNT</h1>
+<h1 align="center">LeoSOP</h1>
 
 <p align="center">
-  Passive positioning using Starlink downlink signals as signals of opportunity
+  Passive positioning using LEO downlink signals as signals of opportunity
   (TDOA + Doppler). All numerical work runs in Rust/WASM.
 </p>
 
 <p align="center">
-  <a href="https://starlinkpnt.com">starlinkpnt.com</a> ·
-  <a href="https://github.com/spacelibres/StarlinkPNT">GitHub</a>
+  <a href="https://leosop.com">leosop.com</a> ·
+  <a href="https://github.com/spacelibres/LeoSOP">GitHub</a>
 </p>
 
 ## What it is
 
-StarlinkPNT turns Starlink downlink signals into a positioning solution:
+LeoSOP turns LEO downlink signals into a positioning solution:
 
 - **Orbit** — TLE + SGP4 gives the satellite position and velocity.
 - **Signal** — IQ analysis, OFDM structure, Doppler extraction and cross-correlation.
@@ -99,7 +99,7 @@ Prerequisites for WASM: `rustup target add wasm32-unknown-unknown` and `wasm-pac
 | `iq_waterfall(...)` | spectrogram (flat power matrix) |
 | `iq_peaks(...)` | peak detection (3 dB BW, SNR) |
 | `iq_quality(...)` | IQ stats, spectral quality, EVM |
-| `iq_detect(...)` | spectral tracking + Starlink classification |
+| `iq_detect(...)` | spectral tracking + LEO classification |
 | `iq_ofdm(...)` | CP autocorrelation, symbol/CP, subcarrier spacing |
 | `iq_doppler_extract(...)` | sliding-FFT Doppler tracking |
 | `simulate_full_ekf(...)` | full multi-state EKF (dynamic state layout) |
@@ -136,19 +136,19 @@ filesystem code is compiled in.
 
 ## Versioning and releases
 
-StarlinkPNT follows `MAJOR.MINOR.PATCH` (starting from `0.0.0`) and increments
+LeoSOP follows `MAJOR.MINOR.PATCH` (starting from `0.0.0`) and increments
 the **smallest** component on every release. Every release must include:
 
 1. an entry in [`CHANGELOG.md`](CHANGELOG.md), and
-2. a Git tag named `vMAJOR.MINOR.PATCH` (for example `v0.1.7`).
+2. a Git tag named `vMAJOR.MINOR.PATCH` (for example `v0.1.8`).
 
-Current version: **0.1.7**.
+Current version: **0.1.8**.
 
 After committing the version bump and changelog entry, create and push the tag
 with the release guard:
 
 ```bash
-./scripts/release.sh 0.1.7
+./scripts/release.sh 0.1.8
 ```
 
 The script refuses to tag when the working tree is dirty, when the `Cargo.toml`
@@ -156,7 +156,7 @@ version or changelog entry does not match, or when `HEAD` is already tagged.
 
 ## Links
 
-- Website: [starlinkpnt.com](https://starlinkpnt.com)
-- Repository: [github.com/spacelibres/StarlinkPNT](https://github.com/spacelibres/StarlinkPNT)
+- Website: [leosop.com](https://leosop.com)
+- Repository: [github.com/spacelibres/LeoSOP](https://github.com/spacelibres/LeoSOP)
 - Algorithm notes: [`docs/system-explained.md`](docs/system-explained.md)
 - Hardware notes: [`docs/hardware-guide.md`](docs/hardware-guide.md)

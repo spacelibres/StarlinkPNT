@@ -1,4 +1,4 @@
-import init, * as wasm from "./pkg/starlinkpnt_wasm.js?v=0.1.7";
+import init, * as wasm from "./pkg/leosop_wasm.js?v=0.1.8";
 
 const $ = (id) => document.getElementById(id);
 const num = (id) => parseFloat($(id).value);
@@ -327,8 +327,8 @@ async function boot() {
     const det = wasm.iq_detect(iq, fs, 2048, 6);
     renderTable(
       $("iq-detect-table"),
-      ["中心 [MHz]", "漂移 [kHz/s]", "置信度", "Starlink"],
-      det.signals.slice(0, 20).map((d) => [fmt(d.center_freq_hz / 1e6, 4), fmt(d.doppler_rate_hz_s / 1e3, 1), fmt(d.confidence, 2), d.is_starlink_candidate ? "✓" : ""]),
+      ["中心 [MHz]", "漂移 [kHz/s]", "置信度", "LEO"],
+      det.signals.slice(0, 20).map((d) => [fmt(d.center_freq_hz / 1e6, 4), fmt(d.doppler_rate_hz_s / 1e3, 1), fmt(d.confidence, 2), d.is_leo_candidate ? "✓" : ""]),
     );
 
     const ofdm = wasm.iq_ofdm(iq, fs);

@@ -1,10 +1,37 @@
 # Changelog
 
-All notable changes to **StarlinkPNT** are documented in this file.
+All notable changes to **LeoSOP** are documented in this file.
 
 Versioning follows `MAJOR.MINOR.PATCH` starting from `0.0.0`; every release
 increments the smallest component. Each release ships with a Git tag
-`vMAJOR.MINOR.PATCH`.
+`vMAJOR.MINOR.PATCH`. Historical entries below keep their original dates; brand
+references have been normalized to **LeoSOP**.
+
+## [0.1.8] — 2026-12-12
+
+### Changed
+
+- Renamed the project to **LeoSOP** and moved the public site to
+  `https://leosop.com`.
+- Renamed the crate, library, binary and WASM package to `leosop` /
+  `leosop_wasm`; the CLI command is now `leosop`.
+- Renamed the constellation constants and detector API: `LEO_ALTITUDE_M`,
+  `LEO_ORBIT_RADIUS_M`, `leo_velocity_ms()`, `leo_orbital_period_s()`,
+  `extract_leo_number()`, `classify_leo()`, `scan_for_leo()`,
+  `is_leo_candidate`, `max_doppler_leo()`.
+- Replaced the project logo and favicon with an original mark.
+- Renamed TLE files and patterns (`leo_*.tle`), demo labels (`LEO-####`) and
+  deployment paths (`/srv/leosop`, `/etc/leosop`, `leosop-webhook.service`,
+  `leosop.caddy`).
+- The TLE fetcher now uses CelesTrak's full active-satellite group instead of a
+  vendor-specific group.
+- Updated the documentation, web pages and package metadata for the new brand
+  and domain.
+
+### Fixed
+
+- Removed all third-party constellation branding from the repository and the
+  served site.
 
 ## [0.1.7] — 2026-12-09
 
@@ -50,7 +77,7 @@ increments the smallest component. Each release ships with a Git tag
 - `web/pkg/` (wasm-pack output) is ignored by Git, and `Cargo.lock` now carries
   the real crate version.
 - The product page loads the 4.5 MB Plotly bundle only when the result map is
-  drawn, and dead `starlinkpnt.com` header links were removed.
+  drawn, and dead `leosop.com` header links were removed.
 
 ## [0.1.6] — 2026-12-09
 
@@ -64,14 +91,14 @@ increments the smallest component. Each release ships with a Git tag
 
 ### Fixed
 
-- Kept the StarlinkPNT wordmark next to the logo in the header; only the
+- Kept the LeoSOP wordmark next to the logo in the header; only the
   "Signals of Opportunity" tagline and version moved to the footer.
 
 ## [0.1.4] — 2026-12-09
 
 ### Changed
 
-- Moved the StarlinkPNT wordmark, subtitle and version from the header to the
+- Moved the LeoSOP wordmark, subtitle and version from the header to the
   footer. The header now shows only the logo.
 
 ## [0.1.3] — 2026-12-09
@@ -97,16 +124,16 @@ increments the smallest component. Each release ships with a Git tag
 
 - `deploy/` reference files: Caddy site config, systemd webhook service,
   deploy script and webhook receiver.
-- GitHub push-to-deploy webhook for `starlinkpnt.com`.
+- GitHub push-to-deploy webhook for `leosop.com`.
 
 ## [0.1.1] — 2026-12-09
 
 ### Changed
 
-- Rebranded the project as **StarlinkPNT** (https://starlinkpnt.com).
+- Rebranded the project as **LeoSOP** (https://leosop.com).
 - Moved the Rust crate from `rust/` to the repository root.
-- Renamed the crate, library and binary to `starlinkpnt`; the WASM package is
-  now `starlinkpnt_wasm`.
+- Renamed the crate, library and binary to `leosop`; the WASM package is
+  now `leosop_wasm`.
 - Unified the web UI with the spacelibre visual identity: midnight navy
   `#002044`, orbit blue `#007BFF`, deep background `#071424`, cloud white
   `#F2F6FC`, Arial Bold display type and Consolas metadata.
@@ -115,7 +142,7 @@ increments the smallest component. Each release ships with a Git tag
 
 ### Added
 
-- StarlinkPNT logo and favicon assets under `web/assets/`.
+- LeoSOP logo and favicon assets under `web/assets/`.
 - Repository and homepage metadata in `Cargo.toml`.
 - Release policy: changelog entry plus `vX.Y.Z` tag for every release.
 - Data-driven TDOA uncertainty from sub-window scatter.

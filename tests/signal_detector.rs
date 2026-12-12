@@ -1,7 +1,7 @@
 use num_complex::Complex;
 
-use starlinkpnt::signal::detector::{
-    classify_starlink, detect_signals, scan_for_starlink, track_signals_over_time, Track,
+use leosop::signal::detector::{
+    classify_leo, detect_signals, scan_for_leo, track_signals_over_time, Track,
 };
 
 const FS: f64 = 2.4e6;
@@ -46,7 +46,7 @@ fn detect_signals_fields_populated() {
     let s = &r.signals[0];
     assert!(s.bandwidth_hz > 0.0);
     assert!(s.snr_db > 0.0);
-    assert!(!s.is_starlink_candidate);
+    assert!(!s.is_leo_candidate);
 }
 
 #[test]
@@ -99,8 +99,8 @@ fn track_signals_time_monotonic() {
 fn classify_moving_track_is_candidate() {
     let iq = chirp(200e3, 50e3, 0.04, 1.0);
     let tracks = track_signals_over_time(&iq, FS, None, 512, 6.0).unwrap();
-    let r = classify_starlink(&tracks, 150e3, 1e3, 0.01, 6.0);
-    assert!(r.signals.iter().any(|s| s.is_starlink_candidate));
+    let r = classify_leo(&tracks, 150e3, 1e3, 0.01, 6.0);
+    assert!(r.signals.iter().any(|s| s.is_leo_candidate));
     assert!(r.n_candidates >= 1);
 }
 
@@ -112,15 +112,15 @@ fn classify_stationary_track_not_candidate() {
         power_trace: vec![-80.0; 6],
         drift_hz_s: 0.0,
     };
-    let r = classify_starlink(&[track], 150e3, 1e3, 0.5, 6.0);
-    assert!(r.signals.iter().all(|s| !s.is_starlink_candidate));
+    let r = classify_leo(&[track], 150e3, 1e3, 0.5, 6.0);
+    assert!(r.signals.iter().all(|s| !s.is_leo_candidate));
 }
 
 #[test]
 fn classify_confidence_bounded() {
     let iq = chirp(200e3, 50e3, 0.04, 1.0);
     let tracks = track_signals_over_time(&iq, FS, None, 512, 6.0).unwrap();
-    let r = classify_starlink(&tracks, 150e3, 1e3, 0.01, 6.0);
+    let r = classify_leo(&tracks, 150e3, 1e3, 0.01, 6.0);
     assert!(r
         .signals
         .iter()
@@ -131,30 +131,30 @@ fn classify_confidence_bounded() {
 fn classify_notes_record_drift() {
     let iq = chirp(200e3, 50e3, 0.04, 1.0);
     let tracks = track_signals_over_time(&iq, FS, None, 512, 6.0).unwrap();
-    let r = classify_starlink(&tracks, 150e3, 1e3, 0.01, 6.0);
+    let r = classify_leo(&tracks, 150e3, 1e3, 0.01, 6.0);
     assert!(r.signals.iter().any(|s| s.notes.contains("drift")));
 }
 
 #[test]
 fn classify_empty_tracks_returns_empty() {
-    let r = classify_starlink(&[], 150e3, 1e3, 0.5, 6.0);
+    let r = classify_leo(&[], 150e3, 1e3, 0.5, 6.0);
     assert!(r.signals.is_empty());
     assert_eq!(r.n_candidates, 0);
 }
 
 #[test]
-fn scan_for_starlink_runs() {
+fn scan_for_leo_runs() {
     let iq = chirp(200e3, 50e3, 0.04, 1.0);
-    let r = scan_for_starlink(&iq, FS, None, 512, 6.0).unwrap();
+    let r = scan_for_leo(&iq, FS, None, 512, 6.0).unwrap();
     assert_eq!(
         r.n_candidates,
-        r.signals.iter().filter(|s| s.is_starlink_candidate).count()
+        r.signals.iter().filter(|s| s.is_leo_candidate).count()
     );
 }
 
 #[test]
-fn scan_for_starlink_candidates_le_signals() {
+fn scan_for_leo_candidates_le_signals() {
     let iq = chirp(200e3, 50e3, 0.04, 1.0);
-    let r = scan_for_starlink(&iq, FS, None, 512, 6.0).unwrap();
+    let r = scan_for_leo(&iq, FS, None, 512, 6.0).unwrap();
     assert!(r.n_candidates <= r.signals.len());
 }

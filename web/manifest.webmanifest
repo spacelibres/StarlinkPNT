@@ -1,7 +1,7 @@
 {
-  "name": "StarlinkPNT",
-  "short_name": "StarlinkPNT",
-  "description": "Passive positioning using Starlink signals of opportunity.",
+  "name": "LeoSOP",
+  "short_name": "LeoSOP",
+  "description": "Passive positioning using LEO signals of opportunity.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#071424",

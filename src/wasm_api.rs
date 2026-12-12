@@ -16,7 +16,7 @@ use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
 use crate::core::coordinates::{ecef_to_geodetic, geodetic_to_ecef};
-use crate::core::{C, EARTH_RADIUS_M, KU_BAND_CENTER_HZ, STARLINK_ALTITUDE_M};
+use crate::core::{C, EARTH_RADIUS_M, KU_BAND_CENTER_HZ, LEO_ALTITUDE_M};
 use crate::monte_carlo::sweep_snr;
 use crate::orbit::doppler::predict_doppler;
 use crate::orbit::passes::{find_visible_satellites_from_entries, predict_passes_from_entries};
@@ -31,7 +31,7 @@ use crate::gnss::tomography::simulate_tomography;
 use crate::gnss::troposphere::compute_slant_delay;
 use crate::kalman_full::simulate_full_ekf as simulate_full_ekf_impl;
 use crate::orbit::propagator::{create_satellite, propagate};
-use crate::signal::detector::scan_for_starlink;
+use crate::signal::detector::scan_for_leo;
 use crate::signal::doppler_extract::extract_doppler_fft;
 use crate::signal::iq_loader::{load_bytes, IqFormat};
 use crate::signal::ofdm_analysis::{
@@ -165,7 +165,7 @@ pub fn demo_tdoa_case(n_sats: usize, noise_ns: f64, seed: u32) -> Result<JsValue
 
     let rover = geodetic_to_ecef(59.92, 10.79, 50.0);
     let reference = geodetic_to_ecef(59.66, 10.77, 40.0);
-    let r_orbit = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+    let r_orbit = EARTH_RADIUS_M + LEO_ALTITUDE_M;
     let mut rng = StdRng::seed_from_u64(seed as u64);
 
     let mut sat_positions = Vec::with_capacity(n_sats * 3);
@@ -687,7 +687,7 @@ struct DetSigJs {
     bandwidth_hz: f64,
     power_db: f64,
     doppler_rate_hz_s: f64,
-    is_starlink_candidate: bool,
+    is_leo_candidate: bool,
     confidence: f64,
     notes: String,
 }
@@ -706,7 +706,7 @@ pub fn iq_detect(
     min_snr_db: f64,
 ) -> Result<JsValue, JsValue> {
     let s = interleaved_to_complex(iq);
-    let r = scan_for_starlink(&s, sample_rate, None, nfft, min_snr_db)
+    let r = scan_for_leo(&s, sample_rate, None, nfft, min_snr_db)
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
     let signals: Vec<DetSigJs> = r
         .signals
@@ -716,7 +716,7 @@ pub fn iq_detect(
             bandwidth_hz: d.bandwidth_hz,
             power_db: d.power_db,
             doppler_rate_hz_s: d.doppler_rate_hz_s,
-            is_starlink_candidate: d.is_starlink_candidate,
+            is_leo_candidate: d.is_leo_candidate,
             confidence: d.confidence,
             notes: d.notes,
         })

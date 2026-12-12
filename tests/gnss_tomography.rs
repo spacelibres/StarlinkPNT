@@ -1,7 +1,7 @@
 use approx::assert_relative_eq;
 use nalgebra::DVector;
 
-use starlinkpnt::gnss::tomography::{
+use leosop::gnss::tomography::{
     build_observation_matrix, create_grid, refractivity_to_delay, simulate_tomography,
     solve_tomography, trace_ray, SlantObservation, VoxelGrid,
 };

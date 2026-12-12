@@ -1,12 +1,12 @@
-//! Doppler prediction model for Starlink signals.
+//! Doppler prediction model for LEO signals.
 //!
 
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
 
+use crate::core::coordinates::geodetic_to_ecef;
 use crate::core::{self, C};
 use crate::orbit::propagator::{create_satellite, propagate};
-use crate::core::coordinates::geodetic_to_ecef;
 
 /// Result of a Doppler prediction over a pass.
 pub struct DopplerPrediction {
@@ -16,7 +16,7 @@ pub struct DopplerPrediction {
     pub range_rate_ms: Vec<f64>,
 }
 
-/// Predict Doppler shift for a Starlink satellite pass.
+/// Predict Doppler shift for a LEO satellite pass.
 ///
 /// Returns times [unix s], Doppler [Hz] (negative = approaching),
 /// range [m], and range-rate [m/s] (positive = receding).
@@ -71,7 +71,7 @@ pub fn range_rate_to_doppler(range_rate_ms: f64, freq_hz: f64) -> f64 {
     -freq_hz * range_rate_ms / C
 }
 
-/// Maximum expected Doppler shift from Starlink at zenith pass [Hz].
-pub fn max_doppler_starlink(freq_hz: f64) -> f64 {
-    freq_hz * core::starlink_velocity_ms() / C
+/// Maximum expected Doppler shift from LEO at zenith pass [Hz].
+pub fn max_doppler_leo(freq_hz: f64) -> f64 {
+    freq_hz * core::leo_velocity_ms() / C
 }

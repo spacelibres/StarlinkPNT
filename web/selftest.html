@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>StarlinkPNT — WASM 自检</title>
+  <title>LeoSOP — WASM 自检</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css?v=0.1.7" />
+  <link rel="stylesheet" href="style.css?v=0.1.8" />
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="index.html" aria-label="StarlinkPNT">
-      <img src="assets/logo-icon-reverse.svg" alt="StarlinkPNT" />
-      <span class="brand-name">Starlink<span>PNT</span></span>
+    <a class="brand" href="index.html" aria-label="LeoSOP">
+      <img src="assets/logo-icon-reverse.svg" alt="LeoSOP" />
+      <span class="brand-name">Leo<span>SOP</span></span>
     </a>
     <nav class="header-links">
       <a href="index.html">产品页</a>
@@ -28,11 +28,11 @@
 
   <footer>
     <div class="footer-tagline">Signals of Opportunity · <span id="version">loading…</span></div>
-    <div class="footer-meta">WASM Self-test · starlinkpnt.com</div>
+    <div class="footer-meta">WASM Self-test · leosop.com</div>
   </footer>
 
   <script type="module">
-    import init, * as wasm from "./pkg/starlinkpnt_wasm.js?v=0.1.7";
+    import init, * as wasm from "./pkg/leosop_wasm.js?v=0.1.8";
 
     try {
       await init();
@@ -62,7 +62,7 @@
 
       document.getElementById("out").textContent = JSON.stringify(
         {
-          name: "StarlinkPNT",
+          name: "LeoSOP",
           version: wasm.version(),
           tdoa: { lat: sol.lat_deg, rms_m: sol.rms_m, converged: sol.converged },
           e2e: { error_3d_m: e2e.error_3d_m, tdoa_rms_ns: e2e.tdoa_rms_ns },

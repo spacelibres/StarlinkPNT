@@ -1,10 +1,10 @@
 use approx::assert_relative_eq;
 use num_complex::Complex;
 
-use starlinkpnt::signal::iq_loader::{load_bytes, IqData, IqFormat};
+use leosop::signal::iq_loader::{load_bytes, IqData, IqFormat};
 
 #[cfg(feature = "native")]
-use starlinkpnt::signal::iq_loader::load_file;
+use leosop::signal::iq_loader::load_file;
 
 fn f32le(v: f32) -> [u8; 4] {
     v.to_le_bytes()

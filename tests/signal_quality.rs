@@ -1,6 +1,6 @@
 use num_complex::Complex;
 
-use starlinkpnt::signal::quality::{
+use leosop::signal::quality::{
     compute_evm, compute_iq_stats, compute_spectral_quality, quality_report, IqStats,
 };
 

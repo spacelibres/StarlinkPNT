@@ -15,7 +15,7 @@ use crate::clock::estimator::{
     ConstellationClockState,
 };
 use crate::core::coordinates::{ecef_to_geodetic, geodetic_to_ecef};
-use crate::core::{C, EARTH_RADIUS_M, KU_BAND_CENTER_HZ, STARLINK_ALTITUDE_M};
+use crate::core::{C, EARTH_RADIUS_M, KU_BAND_CENTER_HZ, LEO_ALTITUDE_M};
 use crate::kalman::run_ekf_simulation;
 use crate::monte_carlo::{sweep_baseline, sweep_n_satellites, sweep_snr};
 use crate::orbit::doppler::predict_doppler;
@@ -26,7 +26,7 @@ use crate::tdoa::correlator::simulate_tdoa;
 use crate::tdoa::solver::solve_position_tdoa;
 
 #[derive(Parser)]
-#[command(name = "starlinkpnt", version, about = "StarlinkPNT")]
+#[command(name = "leosop", version, about = "LeoSOP")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -36,13 +36,13 @@ struct Cli {
 enum Commands {
     /// Show system constants and configuration.
     Info,
-    /// Download latest Starlink TLE from CelesTrak.
+    /// Download the latest active-satellite TLE set from CelesTrak.
     #[command(name = "fetch-tle")]
     FetchTle {
         #[arg(long)]
         output_dir: Option<PathBuf>,
     },
-    /// Show currently visible Starlink satellites.
+    /// Show currently visible LEO satellites.
     Visible {
         #[arg(long)]
         lat: f64,
@@ -53,7 +53,7 @@ enum Commands {
         #[arg(long = "min-elev", default_value_t = 10.0)]
         min_elev: f64,
     },
-    /// Predict Starlink satellite passes.
+    /// Predict LEO satellite passes.
     Passes {
         #[arg(long)]
         lat: f64,
@@ -186,19 +186,16 @@ pub fn run() -> Result<()> {
 }
 
 fn cmd_info() -> Result<()> {
-    println!("StarlinkPNT System Info");
+    println!("LeoSOP System Info");
     println!("  Speed of light     : {:.0} m/s", C);
-    println!(
-        "  Starlink altitude  : {:.0} km",
-        STARLINK_ALTITUDE_M / 1000.0
-    );
+    println!("  LEO altitude  : {:.0} km", LEO_ALTITUDE_M / 1000.0);
     println!(
         "  Orbital velocity   : {:.0} m/s",
-        crate::core::starlink_velocity_ms()
+        crate::core::leo_velocity_ms()
     );
     println!(
         "  Orbital period     : {:.0} s",
-        crate::core::starlink_orbital_period_s()
+        crate::core::leo_orbital_period_s()
     );
     println!("  Ku-band center     : {:.2} GHz", KU_BAND_CENTER_HZ / 1e9);
     println!(
@@ -218,7 +215,7 @@ fn cmd_fetch_tle(output_dir: Option<PathBuf>) -> Result<()> {
 
 fn cmd_visible(lat: f64, lon: f64, alt: f64, min_elev: f64) -> Result<()> {
     let sats = find_visible_satellites(lat, lon, alt, None, min_elev, None)?;
-    println!("Visible Starlink satellites ({}):", sats.len());
+    println!("Visible LEO satellites ({}):", sats.len());
     println!(
         "{:>7}  {:22}  {:>7}  {:>7}  {:>12}  {:>10}",
         "NORAD", "Name", "Elev", "Azim", "Range[km]", "Dopp[kHz]"
@@ -240,7 +237,7 @@ fn cmd_visible(lat: f64, lon: f64, alt: f64, min_elev: f64) -> Result<()> {
 
 fn cmd_passes(lat: f64, lon: f64, alt: f64, hours: f64, min_elev: f64) -> Result<()> {
     let passes = predict_passes(lat, lon, alt, None, hours, min_elev, 10.0, None)?;
-    println!("Starlink passes ({} found, next {hours}h):", passes.len());
+    println!("LEO passes ({} found, next {hours}h):", passes.len());
     for p in passes.iter().take(50) {
         println!(
             "  {}  rise {}  peak {} ({:.1}°)  set {}  {:.0}s",
@@ -257,7 +254,7 @@ fn cmd_passes(lat: f64, lon: f64, alt: f64, hours: f64, min_elev: f64) -> Result
 
 fn cmd_doppler(lat: f64, lon: f64, alt: f64, duration: f64, norad_id: Option<i32>) -> Result<()> {
     let path = get_latest_tle(None)
-        .ok_or_else(|| anyhow::anyhow!("No TLE file. Run 'starlinkpnt fetch-tle'."))?;
+        .ok_or_else(|| anyhow::anyhow!("No TLE file. Run 'leosop fetch-tle'."))?;
     let entries = parse_tle_file(&path)?;
 
     let (name, l1, l2) = if let Some(id) = norad_id {
@@ -318,7 +315,7 @@ fn cmd_doppler(lat: f64, lon: f64, alt: f64, duration: f64, norad_id: Option<i32
 }
 
 fn random_geometry(n_sats: usize, center: &Vector3<f64>, rng: &mut StdRng) -> Vec<Vector3<f64>> {
-    let r_orbit = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+    let r_orbit = EARTH_RADIUS_M + LEO_ALTITUDE_M;
     let mut out = Vec::with_capacity(n_sats);
     for _ in 0..n_sats {
         let theta: f64 = rng.gen_range(0.0..2.0 * std::f64::consts::PI);

@@ -1,6 +1,6 @@
 use approx::assert_relative_eq;
 
-use starlinkpnt::gnss::ionosphere::{
+use leosop::gnss::ionosphere::{
     interpolate_tec, iono_delay_difference, iono_delay_m, obliquity_factor, parse_ionex_text,
     slant_iono_delay_m, typical_ku_iono_delay, IPP_HEIGHT_KM, K_IONO,
 };

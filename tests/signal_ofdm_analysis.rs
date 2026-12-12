@@ -1,12 +1,12 @@
 use rand::rngs::StdRng;
 use rand::SeedableRng;
 
-use num_complex::Complex;
-use starlinkpnt::signal::iq_simulator::{generate_ofdm_frame, OfdmConfig};
-use starlinkpnt::signal::ofdm_analysis::{
+use leosop::signal::iq_simulator::{generate_ofdm_frame, OfdmConfig};
+use leosop::signal::ofdm_analysis::{
     autocorrelation_cp_detect, detect_frame_boundaries, estimate_subcarrier_spacing_fft,
     find_symbol_duration,
 };
+use num_complex::Complex;
 
 fn ofdm_signal() -> Vec<Complex<f64>> {
     let cfg = OfdmConfig {

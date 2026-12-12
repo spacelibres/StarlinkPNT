@@ -1,4 +1,4 @@
-//! Realistic Starlink OFDM IQ signal simulator.
+//! Realistic LEO OFDM IQ signal simulator.
 
 use nalgebra::Vector3;
 use num_complex::Complex;
@@ -7,7 +7,7 @@ use rand::{Rng, SeedableRng};
 use rand_distr::StandardNormal;
 use rustfft::FftPlanner;
 
-use crate::core::{C, EARTH_RADIUS_M, KU_BAND_CENTER_HZ, STARLINK_ALTITUDE_M};
+use crate::core::{C, EARTH_RADIUS_M, KU_BAND_CENTER_HZ, LEO_ALTITUDE_M};
 
 /// OFDM signal configuration.
 #[derive(Debug, Clone)]
@@ -247,7 +247,7 @@ pub fn simulate_multi_satellite_scenario(
         station_b_ecef.unwrap_or_else(|| station_a + Vector3::new(15000.0, 15000.0, 0.0));
 
     let mut rng = StdRng::seed_from_u64(seed);
-    let r_orbit = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+    let r_orbit = EARTH_RADIUS_M + LEO_ALTITUDE_M;
     let base_phi = station_a
         .z
         .atan2((station_a.x * station_a.x + station_a.y * station_a.y).sqrt());

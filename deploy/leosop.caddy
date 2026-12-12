@@ -1,4 +1,4 @@
-starlinkpnt.com, www.starlinkpnt.com {
+leosop.com, www.leosop.com {
 	encode zstd gzip
 
 	@deploy path /_deploy
@@ -16,7 +16,7 @@ starlinkpnt.com, www.starlinkpnt.com {
 	header @assets Cache-Control "public, max-age=86400"
 
 	handle {
-		root * /srv/starlinkpnt/current
+		root * /srv/leosop/current
 		try_files {path} {path}/ =404
 		file_server
 	}

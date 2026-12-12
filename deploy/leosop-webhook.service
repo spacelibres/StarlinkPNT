@@ -1,0 +1,20 @@
+[Unit]
+Description=LeoSOP GitHub webhook deployer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=leosop
+Group=leosop
+WorkingDirectory=/srv/leosop
+Environment=PATH=/home/leosop/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+Environment=TMPDIR=/srv/leosop/tmp
+ExecStart=/usr/bin/node /srv/leosop/webhook.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

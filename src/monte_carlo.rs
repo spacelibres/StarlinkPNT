@@ -5,7 +5,7 @@ use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 
 use crate::core::coordinates::{ecef_to_enu, geodetic_to_ecef};
-use crate::core::{EARTH_RADIUS_M, STARLINK_ALTITUDE_M};
+use crate::core::{EARTH_RADIUS_M, LEO_ALTITUDE_M};
 use crate::tdoa::correlator::simulate_tdoa;
 use crate::tdoa::solver::solve_position_tdoa;
 
@@ -36,7 +36,7 @@ fn generate_satellite_geometry(
     lon_deg: f64,
     rng: &mut StdRng,
 ) -> Vec<Vector3<f64>> {
-    let r_orbit = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+    let r_orbit = EARTH_RADIUS_M + LEO_ALTITUDE_M;
     let mut out = Vec::with_capacity(n_sats);
     for _ in 0..n_sats {
         let theta: f64 = rng.gen_range(0.0..2.0 * std::f64::consts::PI);

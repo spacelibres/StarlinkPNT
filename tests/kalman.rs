@@ -1,5 +1,5 @@
-use starlinkpnt::core::coordinates::geodetic_to_ecef;
-use starlinkpnt::kalman::{create_ekf, predict, update_tdoa};
+use leosop::core::coordinates::geodetic_to_ecef;
+use leosop::kalman::{create_ekf, predict, update_tdoa};
 
 #[test]
 fn create_and_predict() {

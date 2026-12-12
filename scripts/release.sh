@@ -28,8 +28,8 @@ if ! grep -q "^## \[$version\]" CHANGELOG.md; then
 fi
 
 for file in web/product.js web/app.js web/selftest.html; do
-  if ! grep -q "starlinkpnt_wasm.js?v=$version" "$file"; then
-    echo "error: $file is missing starlinkpnt_wasm.js?v=$version" >&2
+  if ! grep -q "leosop_wasm.js?v=$version" "$file"; then
+    echo "error: $file is missing leosop_wasm.js?v=$version" >&2
     exit 1
   fi
 done
@@ -63,6 +63,6 @@ if [[ -n "$latest" ]] && [[ "$(git rev-parse "$latest")" == "$(git rev-parse HEA
   exit 1
 fi
 
-git tag -a "$tag" -m "StarlinkPNT $version"
+git tag -a "$tag" -m "LeoSOP $version"
 GIT_TERMINAL_PROMPT=0 git push origin main --tags
 echo "released $tag"

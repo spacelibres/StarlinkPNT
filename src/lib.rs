@@ -1,4 +1,4 @@
-//! StarlinkPNT — Rust implementation.
+//! LeoSOP — Rust implementation.
 //!
 //! Features:
 //! - `native` (default): CLI binary + network TLE fetch.

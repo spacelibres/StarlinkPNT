@@ -1,6 +1,6 @@
 use approx::assert_relative_eq;
 
-use starlinkpnt::gnss::troposphere::{
+use leosop::gnss::troposphere::{
     compute_slant_delay, niell_dry_mapping, niell_wet_mapping, scale_ztd_gnss_to_ku,
     NORWEGIAN_IGS_STATIONS,
 };

@@ -1,4 +1,4 @@
-//! Starlink pass prediction: find visible satellites above minimum elevation.
+//! LEO pass prediction: find visible satellites above minimum elevation.
 //!
 //!
 //! The `*_from_entries` variants are pure (no filesystem/network) so they can
@@ -44,7 +44,7 @@ fn resolve_tle_path(tle_path: Option<&Path>) -> Result<std::path::PathBuf> {
         return Ok(p.to_path_buf());
     }
     get_latest_tle(None)
-        .ok_or_else(|| anyhow::anyhow!("No TLE file found. Run 'starlinkpnt fetch-tle' first."))
+        .ok_or_else(|| anyhow::anyhow!("No TLE file found. Run 'leosop fetch-tle' first."))
 }
 
 /// Find all satellites visible from a station at a given time (pure).
@@ -93,7 +93,7 @@ pub fn find_visible_satellites_from_entries(
     visible
 }
 
-/// Find all Starlink satellites visible from a station at a given time.
+/// Find all LEO satellites visible from a station at a given time.
 pub fn find_visible_satellites(
     lat_deg: f64,
     lon_deg: f64,

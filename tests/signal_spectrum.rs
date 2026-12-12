@@ -1,7 +1,7 @@
 use approx::assert_relative_eq;
 use num_complex::Complex;
 
-use starlinkpnt::signal::spectrum::{
+use leosop::signal::spectrum::{
     compute_psd, compute_waterfall, estimate_occupied_bandwidth, find_peaks, measure_channel_power,
     SpectrumResult,
 };

@@ -1,4 +1,4 @@
-use starlinkpnt::pipeline::{run_e2e_pipeline, PipelineOptions};
+use leosop::pipeline::{run_e2e_pipeline, PipelineOptions};
 
 fn demo_opts(seed: u64) -> PipelineOptions {
     PipelineOptions {

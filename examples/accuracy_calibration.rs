@@ -9,7 +9,7 @@
 //!
 //! Run with: cargo run --release --example accuracy_calibration [-- TRIALS]
 
-use starlinkpnt::pipeline::{run_e2e_pipeline, PipelineOptions};
+use leosop::pipeline::{run_e2e_pipeline, PipelineOptions};
 
 fn quantile(mut xs: Vec<f64>, q: f64) -> f64 {
     if xs.is_empty() {

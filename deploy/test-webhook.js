@@ -1,13 +1,13 @@
 'use strict';
 
 // Sends a GitHub-style `ping` to the local webhook and prints the response.
-// Run on the VPS as the `starlinkpnt` user: node deploy/test-webhook.js
+// Run on the VPS as the `leosop` user: node deploy/test-webhook.js
 
 const fs = require('fs');
 const crypto = require('crypto');
 const http = require('http');
 
-const secret = fs.readFileSync('/etc/starlinkpnt/webhook.secret', 'utf8').trim();
+const secret = fs.readFileSync('/etc/leosop/webhook.secret', 'utf8').trim();
 const body = Buffer.from(JSON.stringify({ zen: 'Keep it simple.' }));
 const signature =
   'sha256=' + crypto.createHmac('sha256', secret).update(body).digest('hex');

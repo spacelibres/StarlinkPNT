@@ -1,4 +1,4 @@
-//! Constellation clock estimator for Starlink satellites.
+//! Constellation clock estimator for LEO satellites.
 //!
 //!
 //! Clock model:
@@ -32,7 +32,10 @@ impl SatelliteClock {
     /// Predict clock offset at time t [unix seconds].
     pub fn predict(&self, t: f64) -> f64 {
         let dt = t - self.epoch;
-        self.a0 + self.a1 * dt + self.a2 * dt * dt + self.a3 * (self.omega_t * dt + self.phi_t).sin()
+        self.a0
+            + self.a1 * dt
+            + self.a2 * dt * dt
+            + self.a3 * (self.omega_t * dt + self.phi_t).sin()
     }
 
     pub fn predict_array(&self, times: &[f64]) -> Vec<f64> {
@@ -163,8 +166,8 @@ pub fn simulate_constellation_clocks(
     orbital_period_s: f64,
     seed: u64,
 ) -> (Vec<f64>, Vec<Vec<f64>>) {
-    use rand::SeedableRng;
     use rand::rngs::StdRng;
+    use rand::SeedableRng;
     let mut rng = StdRng::seed_from_u64(seed);
 
     let n = (duration_s / dt_s) as usize;

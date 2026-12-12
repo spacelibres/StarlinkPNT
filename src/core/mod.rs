@@ -12,18 +12,18 @@ pub const EARTH_MU: f64 = 3.986004418e14; // Earth gravitational parameter [m^3/
 pub const EARTH_J2: f64 = 1.08263e-3; // Earth J2 oblateness coefficient
 pub const EARTH_ROTATION_RATE: f64 = 7.2921159e-5; // Earth rotation rate [rad/s]
 
-// --- Starlink constellation ---
-pub const STARLINK_ALTITUDE_M: f64 = 550_000.0; // Nominal orbit altitude [m]
-pub const STARLINK_ORBIT_RADIUS_M: f64 = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+// --- LEO constellation ---
+pub const LEO_ALTITUDE_M: f64 = 550_000.0; // Nominal orbit altitude [m]
+pub const LEO_ORBIT_RADIUS_M: f64 = EARTH_RADIUS_M + LEO_ALTITUDE_M;
 
 /// Orbital period [s]. `f64::sqrt` is not const, so this is a function.
-pub fn starlink_orbital_period_s() -> f64 {
-    2.0 * std::f64::consts::PI * (STARLINK_ORBIT_RADIUS_M.powi(3) / EARTH_MU).sqrt()
+pub fn leo_orbital_period_s() -> f64 {
+    2.0 * std::f64::consts::PI * (LEO_ORBIT_RADIUS_M.powi(3) / EARTH_MU).sqrt()
 }
 
 /// Orbital velocity [m/s] (~7.59 km/s).
-pub fn starlink_velocity_ms() -> f64 {
-    (EARTH_MU / STARLINK_ORBIT_RADIUS_M).sqrt()
+pub fn leo_velocity_ms() -> f64 {
+    (EARTH_MU / LEO_ORBIT_RADIUS_M).sqrt()
 }
 
 // --- RF parameters ---
@@ -46,7 +46,7 @@ pub const USRP_B210_FREQ_MAX_HZ: f64 = 6e9;
 
 // --- TLE sources ---
 pub const TLE_CELESTRAK_URL: &str =
-    "https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=tle";
+    "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle";
 pub const TLE_SPACETRACK_URL: &str = "https://www.space-track.org";
 
 // --- Paths ---

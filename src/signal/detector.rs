@@ -1,4 +1,4 @@
-//! Starlink signal detector (spectral scan, tracking, classification).
+//! LEO signal detector (spectral scan, tracking, classification).
 //!
 
 use anyhow::Result;
@@ -13,7 +13,7 @@ pub struct DetectedSignal {
     pub power_db: f64,
     pub snr_db: f64,
     pub doppler_rate_hz_s: f64,
-    pub is_starlink_candidate: bool,
+    pub is_leo_candidate: bool,
     pub confidence: f64,
     pub notes: String,
 }
@@ -60,7 +60,7 @@ pub fn detect_signals(
             power_db: p.power_db,
             snr_db: p.snr_db,
             doppler_rate_hz_s: 0.0,
-            is_starlink_candidate: false,
+            is_leo_candidate: false,
             confidence: 0.0,
             notes: String::new(),
         })
@@ -191,8 +191,8 @@ pub fn track_signals_over_time(
     Ok(tracks)
 }
 
-/// Classify tracked signals as Starlink candidates.
-pub fn classify_starlink(
+/// Classify tracked signals as LEO candidates.
+pub fn classify_leo(
     tracks: &[Track],
     max_drift_rate: f64,
     min_drift_rate: f64,
@@ -247,13 +247,13 @@ pub fn classify_starlink(
             power_db: mean_power,
             snr_db: mean_power + 100.0,
             doppler_rate_hz_s: track.drift_hz_s,
-            is_starlink_candidate: score >= 0.5,
+            is_leo_candidate: score >= 0.5,
             confidence: score.min(1.0),
             notes: notes.join("; "),
         });
     }
 
-    let n_candidates = signals.iter().filter(|s| s.is_starlink_candidate).count();
+    let n_candidates = signals.iter().filter(|s| s.is_leo_candidate).count();
     DetectionResult {
         signals,
         noise_floor_db: 0.0,
@@ -263,7 +263,7 @@ pub fn classify_starlink(
 }
 
 /// One-call scan: spectrum -> tracking -> classification.
-pub fn scan_for_starlink(
+pub fn scan_for_leo(
     iq: &[Complex<f64>],
     sample_rate: f64,
     center_freq: Option<f64>,
@@ -271,5 +271,5 @@ pub fn scan_for_starlink(
     min_snr_db: f64,
 ) -> Result<DetectionResult> {
     let tracks = track_signals_over_time(iq, sample_rate, center_freq, nfft, min_snr_db)?;
-    Ok(classify_starlink(&tracks, 150e3, 1e3, 0.5, min_snr_db))
+    Ok(classify_leo(&tracks, 150e3, 1e3, 0.5, min_snr_db))
 }

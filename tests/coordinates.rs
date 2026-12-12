@@ -1,5 +1,5 @@
 use approx::assert_relative_eq;
-use starlinkpnt::core::coordinates::{
+use leosop::core::coordinates::{
     distance, ecef_to_enu, ecef_to_geodetic, elevation_azimuth, geodetic_to_ecef,
 };
 

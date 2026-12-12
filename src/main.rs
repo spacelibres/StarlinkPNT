@@ -1,5 +1,5 @@
 fn main() {
-    if let Err(err) = starlinkpnt::cli::run() {
+    if let Err(err) = leosop::cli::run() {
         eprintln!("error: {err:#}");
         std::process::exit(1);
     }

@@ -4,10 +4,10 @@ use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 use rand_distr::StandardNormal;
 
-use starlinkpnt::core::coordinates::{ecef_to_enu, geodetic_to_ecef};
-use starlinkpnt::core::{C, EARTH_RADIUS_M, STARLINK_ALTITUDE_M};
-use starlinkpnt::tdoa::correlator::cross_correlate_tdoa;
-use starlinkpnt::tdoa::solver::{solve_position_tdoa, solve_position_tdoa_with_sigma};
+use leosop::core::coordinates::{ecef_to_enu, geodetic_to_ecef};
+use leosop::core::{C, EARTH_RADIUS_M, LEO_ALTITUDE_M};
+use leosop::tdoa::correlator::cross_correlate_tdoa;
+use leosop::tdoa::solver::{solve_position_tdoa, solve_position_tdoa_with_sigma};
 
 fn random_iq(n: usize, rng: &mut StdRng) -> Vec<Complex<f64>> {
     (0..n)
@@ -48,7 +48,7 @@ fn solver_recovers_position_noise_free() {
     let rover = geodetic_to_ecef(59.92, 10.79, 50.0);
     let reference = geodetic_to_ecef(59.90, 10.75, 40.0);
     let mut rng = StdRng::seed_from_u64(7);
-    let r_orbit = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+    let r_orbit = EARTH_RADIUS_M + LEO_ALTITUDE_M;
 
     let mut sats = Vec::new();
     for _ in 0..12 {
@@ -79,7 +79,7 @@ fn solver_recovers_position_noise_free() {
 fn leverage_grows_with_fewer_satellites() {
     let reference = geodetic_to_ecef(59.90, 10.75, 40.0);
     let mut rng = StdRng::seed_from_u64(7);
-    let r_orbit = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+    let r_orbit = EARTH_RADIUS_M + LEO_ALTITUDE_M;
     let mut sats = Vec::new();
     for _ in 0..12 {
         let theta: f64 = rng.gen_range(0.0..2.0 * std::f64::consts::PI);
@@ -111,7 +111,7 @@ fn clock_bias_is_recovered() {
     let rover = geodetic_to_ecef(59.92, 10.79, 50.0);
     let reference = geodetic_to_ecef(59.90, 10.75, 40.0);
     let mut rng = StdRng::seed_from_u64(7);
-    let r_orbit = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+    let r_orbit = EARTH_RADIUS_M + LEO_ALTITUDE_M;
     let mut sats = Vec::new();
     for _ in 0..12 {
         let theta: f64 = rng.gen_range(0.0..2.0 * std::f64::consts::PI);
@@ -134,8 +134,8 @@ fn clock_bias_is_recovered() {
 
 #[test]
 fn doppler_compensation_restores_the_peak() {
-    use starlinkpnt::signal::iq_simulator::{simulate_two_station_iq, OfdmConfig};
-    use starlinkpnt::tdoa::correlator::compensate_doppler_difference;
+    use leosop::signal::iq_simulator::{simulate_two_station_iq, OfdmConfig};
+    use leosop::tdoa::correlator::compensate_doppler_difference;
 
     let config = OfdmConfig {
         sample_rate: 5.6e6,
@@ -177,7 +177,7 @@ fn windowed_search_rejects_ambiguity_outside_window() {
     let fs = 10e6;
     let truth = d as f64 / fs;
 
-    use starlinkpnt::tdoa::correlator::cross_correlate_tdoa_in_window;
+    use leosop::tdoa::correlator::cross_correlate_tdoa_in_window;
     let hit = cross_correlate_tdoa_in_window(&sig, &delayed, fs, truth, 2.0 / fs);
     assert!((hit.tdoa_s - truth).abs() < 1.0 / fs);
 
@@ -192,7 +192,7 @@ fn weighted_covariance_matches_empirical_error() {
     let rover = geodetic_to_ecef(59.92, 10.79, 50.0);
     let reference = geodetic_to_ecef(59.90, 10.75, 40.0);
     let mut rng = StdRng::seed_from_u64(7);
-    let r_orbit = EARTH_RADIUS_M + STARLINK_ALTITUDE_M;
+    let r_orbit = EARTH_RADIUS_M + LEO_ALTITUDE_M;
     let mut sats = Vec::new();
     for _ in 0..10 {
         let theta: f64 = rng.gen_range(0.0..2.0 * std::f64::consts::PI);

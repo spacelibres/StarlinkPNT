@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# StarlinkPNT deploy script. Runs as the `starlinkpnt` user.
-PATH="/home/starlinkpnt/.cargo/bin:/usr/local/bin:/usr/bin:/bin"
+# LeoSOP deploy script. Runs as the `leosop` user.
+PATH="/home/leosop/.cargo/bin:/usr/local/bin:/usr/bin:/bin"
 export PATH
-export TMPDIR="/srv/starlinkpnt/tmp"
+export TMPDIR="/srv/leosop/tmp"
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-1}"
 
-REPO="/srv/starlinkpnt/repo"
-CURRENT="/srv/starlinkpnt/current"
-LOG="/srv/starlinkpnt/deploy.log"
+REPO="/srv/leosop/repo"
+CURRENT="/srv/leosop/current"
+LOG="/srv/leosop/deploy.log"
 
 mkdir -p "$TMPDIR"
 

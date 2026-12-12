@@ -27,7 +27,10 @@ impl SpectrumResult {
     }
 
     pub fn peak_power_db(&self) -> f64 {
-        self.power_dbfs.iter().cloned().fold(f64::NEG_INFINITY, f64::max)
+        self.power_dbfs
+            .iter()
+            .cloned()
+            .fold(f64::NEG_INFINITY, f64::max)
     }
 
     pub fn snr_db(&self) -> f64 {
@@ -141,8 +144,7 @@ pub fn compute_psd(
     let mut power_dbfs = Vec::with_capacity(nfft);
     for i in 0..nfft {
         let k = (i + half) % nfft;
-        let f = (i as f64 - half as f64) * sample_rate / nfft as f64
-            + center_freq.unwrap_or(0.0);
+        let f = (i as f64 - half as f64) * sample_rate / nfft as f64 + center_freq.unwrap_or(0.0);
         freqs_hz.push(f);
         power_dbfs.push(10.0 * (acc[k] * scale + 1e-30).log10());
     }
@@ -184,9 +186,7 @@ pub fn compute_waterfall(
 
     let half = nfft / 2;
     let freqs_hz: Vec<f64> = (0..nfft)
-        .map(|i| {
-            (i as f64 - half as f64) * sample_rate / nfft as f64 + center_freq.unwrap_or(0.0)
-        })
+        .map(|i| (i as f64 - half as f64) * sample_rate / nfft as f64 + center_freq.unwrap_or(0.0))
         .collect();
 
     let mut columns: Vec<Vec<f64>> = Vec::new();
@@ -241,17 +241,16 @@ pub fn find_peaks(
     if n < 3 {
         return Vec::new();
     }
-    let step = (spectrum.freqs_hz[1] - spectrum.freqs_hz[0]).abs().max(1e-9);
+    let step = (spectrum.freqs_hz[1] - spectrum.freqs_hz[0])
+        .abs()
+        .max(1e-9);
     let min_bins = ((min_distance_hz / step).round() as usize).max(1);
     let threshold = spectrum.noise_floor_db + min_snr_db;
 
     let mut candidates: Vec<usize> = Vec::new();
     for i in 1..n - 1 {
         let p = spectrum.power_dbfs[i];
-        if p > threshold
-            && p >= spectrum.power_dbfs[i - 1]
-            && p > spectrum.power_dbfs[i + 1]
-        {
+        if p > threshold && p >= spectrum.power_dbfs[i - 1] && p > spectrum.power_dbfs[i + 1] {
             candidates.push(i);
         }
     }

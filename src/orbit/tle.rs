@@ -40,7 +40,7 @@ pub fn parse_tle_file(filepath: &Path) -> Result<Vec<(String, String, String)>> 
     Ok(parse_tle_text(&text))
 }
 
-/// Find the most recent `starlink_*.tle` file in the TLE directory.
+/// Find the most recent `leo_*.tle` file in the TLE directory.
 pub fn get_latest_tle(tle_dir: Option<&Path>) -> Option<PathBuf> {
     let dir = tle_dir.map(Path::to_path_buf).unwrap_or_else(core::tle_dir);
     let entries = fs::read_dir(dir).ok()?;
@@ -50,7 +50,7 @@ pub fn get_latest_tle(tle_dir: Option<&Path>) -> Option<PathBuf> {
         .filter(|p| {
             p.file_name()
                 .and_then(|n| n.to_str())
-                .map(|n| n.starts_with("starlink_") && n.ends_with(".tle"))
+                .map(|n| n.starts_with("leo_") && n.ends_with(".tle"))
                 .unwrap_or(false)
         })
         .collect();
@@ -69,10 +69,10 @@ pub fn extract_norad_id(line1: &str) -> Result<i32> {
         .context("invalid NORAD id in TLE line 1")
 }
 
-/// Extract Starlink number from name (e.g. `STARLINK-1234` -> 1234).
-pub fn extract_starlink_number(name: &str) -> Option<i32> {
+/// Extract LEO number from name (e.g. `LEO-1234` -> 1234).
+pub fn extract_leo_number(name: &str) -> Option<i32> {
     let upper = name.to_uppercase();
-    let idx = upper.find("STARLINK-")? + "STARLINK-".len();
+    let idx = upper.find("LEO-")? + "LEO-".len();
     let digits: String = upper[idx..]
         .chars()
         .take_while(|c| c.is_ascii_digit())
@@ -103,7 +103,7 @@ pub fn tle_epoch(line1: &str) -> Result<DateTime<Utc>> {
     Ok(Utc.from_utc_datetime(&base) + Duration::milliseconds((seconds * 1000.0).round() as i64))
 }
 
-/// Fetch current Starlink TLE from CelesTrak. Returns path to saved file.
+/// Fetch the current active-satellite TLE set from CelesTrak. Returns path to saved file.
 #[cfg(feature = "native")]
 pub fn fetch_tle_celestrak(output_dir: Option<&Path>) -> Result<PathBuf> {
     let out_dir = output_dir
@@ -112,7 +112,7 @@ pub fn fetch_tle_celestrak(output_dir: Option<&Path>) -> Result<PathBuf> {
     fs::create_dir_all(&out_dir)
         .with_context(|| format!("failed to create {}", out_dir.display()))?;
 
-    eprintln!("Fetching Starlink TLE from CelesTrak...");
+    eprintln!("Fetching active-satellite TLEs from CelesTrak...");
     let resp = ureq::get(core::TLE_CELESTRAK_URL)
         .call()
         .context("CelesTrak request failed")?;
@@ -121,13 +121,13 @@ pub fn fetch_tle_celestrak(output_dir: Option<&Path>) -> Result<PathBuf> {
         .context("failed to read CelesTrak response")?;
 
     let timestamp = Utc::now().format("%Y%m%d_%H%M%S").to_string();
-    let filepath = out_dir.join(format!("starlink_{timestamp}.tle"));
+    let filepath = out_dir.join(format!("leo_{timestamp}.tle"));
     fs::write(&filepath, &text)
         .with_context(|| format!("failed to write {}", filepath.display()))?;
 
     let n_sats = text.matches("\n1 ").count();
     eprintln!(
-        "Saved {n_sats} Starlink TLE entries to {}",
+        "Saved {n_sats} active TLE entries to {}",
         filepath.display()
     );
     Ok(filepath)

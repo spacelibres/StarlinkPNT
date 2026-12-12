@@ -1,6 +1,6 @@
 use approx::assert_relative_eq;
 
-use starlinkpnt::carrier_phase::{
+use leosop::carrier_phase::{
     apply_ambiguity_correction, compute_dd_carrier_phase, float_solution, lambda_decorrelation,
     lambda_search, multi_epoch_float, resolve_ambiguities, simulate_ambiguity_resolution,
     LAMBDA_KU,

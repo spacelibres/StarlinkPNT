@@ -1,6 +1,6 @@
 use num_complex::Complex;
 
-use starlinkpnt::signal::doppler_extract::{
+use leosop::signal::doppler_extract::{
     compute_spectrogram, extract_doppler_fft, extract_doppler_pll,
 };
 

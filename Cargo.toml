@@ -1,20 +1,20 @@
 [package]
-name = "starlinkpnt"
-version = "0.1.7"
+name = "leosop"
+version = "0.1.8"
 edition = "2021"
 rust-version = "1.75"
-description = "StarlinkPNT — passive positioning using Starlink signals of opportunity"
+description = "LeoSOP — passive positioning using LEO signals of opportunity"
 license = "MIT"
-repository = "https://github.com/spacelibres/StarlinkPNT"
-homepage = "https://starlinkpnt.com"
+repository = "https://github.com/spacelibres/LeoSOP"
+homepage = "https://leosop.com"
 
 [lib]
-name = "starlinkpnt"
+name = "leosop"
 path = "src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
-name = "starlinkpnt"
+name = "leosop"
 path = "src/main.rs"
 required-features = ["native"]
 

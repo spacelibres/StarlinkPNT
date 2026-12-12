@@ -6,10 +6,10 @@ const fs = require('fs');
 const { spawn } = require('child_process');
 
 const PORT = 8790;
-const SECRET_FILE = '/etc/starlinkpnt/webhook.secret';
-const DEPLOY_SCRIPT = '/srv/starlinkpnt/deploy.sh';
-const STATUS_FILE = '/srv/starlinkpnt/status.json';
-const LOG_FILE = '/srv/starlinkpnt/webhook.log';
+const SECRET_FILE = '/etc/leosop/webhook.secret';
+const DEPLOY_SCRIPT = '/srv/leosop/deploy.sh';
+const STATUS_FILE = '/srv/leosop/status.json';
+const LOG_FILE = '/srv/leosop/webhook.log';
 
 const secret = fs.readFileSync(SECRET_FILE, 'utf8').trim();
 let deploying = false;
