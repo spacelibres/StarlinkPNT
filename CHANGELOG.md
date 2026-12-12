@@ -7,6 +7,23 @@ increments the smallest component. Each release ships with a Git tag
 `vMAJOR.MINOR.PATCH`. Historical entries below keep their original dates; brand
 references have been normalized to **LeoSOP**.
 
+## [0.1.13] — 2026-12-12
+
+### Added
+
+- All six spacelibre VI palettes: 01 电光轨道, 02 极光跃迁, 03 星云光谱,
+  04 太阳风暴, 05 深空绿洲 and 06 酸性未来. The token sets are generated from
+  the VI palette algorithm and applied through a header selector.
+- The LeoSOP lockup, footer mark and product map follow the selected palette;
+  the choice persists in `localStorage`.
+- Charts read their colors from the active CSS tokens when they are rendered.
+
+### Changed
+
+- Default dark tokens now match the exact electric-orbit dark roles:
+  deep `#0D1721`, card `#1F2932`, line `#3F4851`, muted `#B1B7BD`,
+  surface `#F1F5F9`, and black on-primary text.
+
 ## [0.1.12] — 2026-12-12
 
 ### Changed

@@ -9,14 +9,14 @@
   --space-8: 64px;
   --space-12: 96px;
 
-  --navy: #F2F6FC;
+  --navy: #F1F5F9;
   --blue: #007BFF;
-  --dark: #071424;
-  --cloud: #071424;
-  --muted: #B0B7C0;
-  --line: #3B4654;
-  --card: #1A2635;
-  --panel: #152231;
+  --dark: #0D1721;
+  --cloud: #0D1721;
+  --muted: #B1B7BD;
+  --line: #3F4851;
+  --card: #1F2932;
+  --panel: #1B242E;
 
   --primary: #007BFF;
   --secondary: #FF3733;
@@ -24,7 +24,10 @@
   --success: #176E55;
   --warning: #845A0B;
   --danger: #C01C34;
-  --on-primary: #FFFFFF;
+  --on-primary: #000000;
+
+  --theme-primary-rgb: 0, 123, 255;
+  --theme-deep-rgb: 13, 23, 33;
 
   --bg: var(--dark);
   --text: var(--navy);
@@ -61,8 +64,8 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(900px 520px at 50% -180px, rgba(0, 123, 255, 0.18), transparent 62%),
-    radial-gradient(700px 420px at 100% 0%, rgba(0, 32, 68, 0.65), transparent 70%),
+    radial-gradient(900px 520px at 50% -180px, rgba(var(--theme-primary-rgb), 0.18), transparent 62%),
+    radial-gradient(700px 420px at 100% 0%, rgba(var(--theme-deep-rgb), 0.65), transparent 70%),
     var(--dark);
 }
 
@@ -76,7 +79,7 @@ body::before {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  background: rgba(7, 20, 36, 0.86);
+  background: color-mix(in srgb, var(--dark) 86%, transparent);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(10px);
 }
@@ -104,6 +107,21 @@ body::before {
   white-space: nowrap;
   border: 0;
 }
+
+.topbar-actions { margin-inline-start: auto; }
+
+.theme-select {
+  height: 48px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--navy);
+  font: 14px var(--font-mono);
+  cursor: pointer;
+}
+.theme-select:hover { border-color: var(--primary); }
+.theme-select:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 
 .header-links {
   display: flex;
@@ -168,7 +186,7 @@ nav#tabs {
   position: sticky;
   top: 85px;
   z-index: 15;
-  background: rgba(7, 20, 36, 0.9);
+  background: color-mix(in srgb, var(--dark) 90%, transparent);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
 }
@@ -233,7 +251,7 @@ nav#tabs button.active {
 }
 .controls input:focus, .controls select:focus, textarea:focus, .panel input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+  box-shadow: 0 0 0 2px rgba(var(--theme-primary-rgb), 0.25);
 }
 
 textarea {
@@ -280,7 +298,7 @@ button:disabled { opacity: 0.55; cursor: progress; }
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-1) 0;
-  border-bottom: 1px dashed rgba(176, 183, 192, 0.16);
+  border-bottom: 1px dashed color-mix(in srgb, var(--muted) 16%, transparent);
 }
 .kv:last-child { border-bottom: none; }
 .kv span { color: var(--muted); }
@@ -306,7 +324,7 @@ th {
   background: transparent;
   position: static;
 }
-tbody tr:hover { background: rgba(0, 123, 255, 0.06); }
+tbody tr:hover { background: color-mix(in srgb, var(--primary) 6%, transparent); }
 
 .chart {
   width: 100%;
@@ -417,9 +435,9 @@ button.primary {
   font-size: 12px;
   letter-spacing: 0.04em;
 }
-.q-good { background: rgba(23, 110, 85, 0.26); color: var(--navy); }
-.q-warn { background: rgba(132, 90, 11, 0.3); color: var(--accent); }
-.q-bad { background: rgba(192, 28, 52, 0.26); color: var(--navy); }
+.q-good { background: color-mix(in srgb, var(--success) 26%, transparent); color: var(--navy); }
+.q-warn { background: color-mix(in srgb, var(--warning) 30%, transparent); color: var(--accent); }
+.q-bad { background: color-mix(in srgb, var(--danger) 26%, transparent); color: var(--navy); }
 
 .accuracy { color: var(--primary); font-weight: 700; font-size: 16px; }
 
@@ -565,6 +583,8 @@ button.primary {
   .coord-main { font-size: 28px; }
   footer { flex-wrap: wrap; }
   .footer-logo { width: 200px; }
+  .theme-select { height: 40px; font-size: 12px; max-width: 130px; }
+  .topbar-actions { gap: 8px; }
 }
 
 @media (max-width: 480px) {

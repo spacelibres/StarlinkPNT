@@ -1,7 +1,9 @@
-import init, * as wasm from "./pkg/leosop_wasm.js?v=0.1.12";
+import init, * as wasm from "./pkg/leosop_wasm.js?v=0.1.13";
 
 const $ = (id) => document.getElementById(id);
 const num = (id) => parseFloat($(id).value);
+const css = (name, fallback) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
 function fmt(x, d = 2) {
   return Number.isFinite(x) ? x.toFixed(d) : "—";
@@ -36,11 +38,11 @@ function parseTle(text) {
 
 const chartLayout = (title, xt, yt) => ({
   title: { text: title, font: { size: 14 } },
-  paper_bgcolor: "#071424",
-  plot_bgcolor: "#071424",
-  font: { color: "#F2F6FC", size: 12 },
-  xaxis: { title: xt, gridcolor: "#3B4654", zerolinecolor: "#3B4654" },
-  yaxis: { title: yt, gridcolor: "#3B4654", zerolinecolor: "#3B4654" },
+  paper_bgcolor: css("--dark", "#0D1721"),
+  plot_bgcolor: css("--dark", "#0D1721"),
+  font: { color: css("--navy", "#F1F5F9"), size: 12 },
+  xaxis: { title: xt, gridcolor: css("--line", "#3F4851"), zerolinecolor: css("--line", "#3F4851") },
+  yaxis: { title: yt, gridcolor: css("--line", "#3F4851"), zerolinecolor: css("--line", "#3F4851") },
   margin: { l: 62, r: 20, t: 42, b: 48 },
   legend: { orientation: "h" },
 });
@@ -142,10 +144,10 @@ async function boot() {
         Plotly.newPlot(
           "mc-chart",
           [
-            { x: r.parameter_values, y: r.error_3d_mean, type: "scatter", mode: "lines+markers", name: "3D 均值", line: { color: "#007BFF" } },
-            { x: r.parameter_values, y: r.error_3d_p95, type: "scatter", mode: "lines+markers", name: "3D P95", line: { color: "#FF3733", dash: "dot" } },
-            { x: r.parameter_values, y: r.error_h_mean, type: "scatter", mode: "lines", name: "水平", line: { color: "#176E55" } },
-            { x: r.parameter_values, y: r.error_v_mean, type: "scatter", mode: "lines", name: "垂直", line: { color: "#F4F764" } },
+            { x: r.parameter_values, y: r.error_3d_mean, type: "scatter", mode: "lines+markers", name: "3D 均值", line: { color: css("--primary", "#007BFF") } },
+            { x: r.parameter_values, y: r.error_3d_p95, type: "scatter", mode: "lines+markers", name: "3D P95", line: { color: css("--secondary", "#FF3733"), dash: "dot" } },
+            { x: r.parameter_values, y: r.error_h_mean, type: "scatter", mode: "lines", name: "水平", line: { color: css("--success", "#176E55") } },
+            { x: r.parameter_values, y: r.error_v_mean, type: "scatter", mode: "lines", name: "垂直", line: { color: css("--accent", "#F4F764") } },
           ],
           chartLayout("位置误差 vs " + r.parameter_name, r.parameter_name, "误差 [m]"),
         );
@@ -178,7 +180,7 @@ async function boot() {
         <div class="kv"><span>最小距离</span><b>${fmt(minR / 1e3, 0)} km</b></div>`;
       Plotly.newPlot(
         "doppler-chart",
-        [{ x: r.times_s.map((t) => t / 60), y: r.doppler_hz.map((f) => f / 1e3), type: "scatter", mode: "lines", name: "Doppler", line: { color: "#007BFF", width: 2 } }],
+        [{ x: r.times_s.map((t) => t / 60), y: r.doppler_hz.map((f) => f / 1e3), type: "scatter", mode: "lines", name: "Doppler", line: { color: css("--primary", "#007BFF"), width: 2 } }],
         chartLayout("多普勒曲线", "时间 [min]", "多普勒 [kHz]"),
       );
     } catch (e) {
@@ -240,7 +242,7 @@ async function boot() {
       <div class="kv"><span>峰值功率</span><b>${fmt(r.power_db[peak], 1)} dB</b></div>`;
     Plotly.newPlot(
       "spec-chart",
-      [{ x: r.freqs_hz.map((f) => f / 1e6), y: r.power_db, type: "scatter", mode: "lines", name: "PSD", line: { color: "#007BFF", width: 1 } }],
+      [{ x: r.freqs_hz.map((f) => f / 1e6), y: r.power_db, type: "scatter", mode: "lines", name: "PSD", line: { color: css("--primary", "#007BFF"), width: 1 } }],
       chartLayout("Welch PSD", "频率 [MHz]", "功率 [dB]"),
     );
   }
@@ -303,7 +305,7 @@ async function boot() {
     const psd = wasm.iq_psd(iq, fs, nfft);
     Plotly.newPlot(
       "iq-psd-chart",
-      [{ x: psd.freqs_hz.map((f) => f / 1e6), y: psd.power_db, type: "scatter", mode: "lines", line: { color: "#007BFF", width: 1 } }],
+      [{ x: psd.freqs_hz.map((f) => f / 1e6), y: psd.power_db, type: "scatter", mode: "lines", line: { color: css("--primary", "#007BFF"), width: 1 } }],
       chartLayout("Welch PSD", "频率 [MHz]", "功率 [dB]"),
     );
 
@@ -341,7 +343,7 @@ async function boot() {
       <div class="kv"><span>子载波间隔 (PSD)</span><b>${ofdm.psd_spacing_hz != null ? fmt(ofdm.psd_spacing_hz / 1e3, 1) + " kHz" : "—"}</b></div>`;
     Plotly.newPlot(
       "iq-ofdm-chart",
-      [{ x: ofdm.delays_s.map((d) => d * 1e6), y: ofdm.correlation, type: "scatter", mode: "lines", line: { color: "#007BFF", width: 1 } }],
+      [{ x: ofdm.delays_s.map((d) => d * 1e6), y: ofdm.correlation, type: "scatter", mode: "lines", line: { color: css("--primary", "#007BFF"), width: 1 } }],
       chartLayout("CP 自相关", "延迟 [µs]", "归一化相关"),
     );
 
@@ -360,7 +362,7 @@ async function boot() {
     const dop = wasm.iq_doppler_extract(iq, fs, win);
     Plotly.newPlot(
       "iq-doppler-chart",
-      [{ x: dop.times_s.map((t) => t * 1e3), y: dop.freq_offsets_hz.map((f) => f / 1e3), type: "scatter", mode: "lines", line: { color: "#FF3733", width: 1 } }],
+      [{ x: dop.times_s.map((t) => t * 1e3), y: dop.freq_offsets_hz.map((f) => f / 1e3), type: "scatter", mode: "lines", line: { color: css("--secondary", "#FF3733"), width: 1 } }],
       chartLayout("多普勒提取", "时间 [ms]", "频偏 [kHz]"),
     );
   }
@@ -420,10 +422,10 @@ async function boot() {
         Plotly.newPlot(
           "fekf-chart",
           [
-            { x, y: r.position_errors, type: "scatter", mode: "lines", name: "位置误差 [m]", line: { color: "#007BFF" } },
-            { x, y: r.zwd_errors.map((v) => v * 100), type: "scatter", mode: "lines", name: "ZWD 误差 [cm]", line: { color: "#F4F764" } },
+            { x, y: r.position_errors, type: "scatter", mode: "lines", name: "位置误差 [m]", line: { color: css("--primary", "#007BFF") } },
+            { x, y: r.zwd_errors.map((v) => v * 100), type: "scatter", mode: "lines", name: "ZWD 误差 [cm]", line: { color: css("--accent", "#F4F764") } },
           ],
-          { ...chartLayout("全状态 EKF 收敛", "历元", "误差"), yaxis: { type: "log", title: "误差", gridcolor: "#3B4654" } },
+          { ...chartLayout("全状态 EKF 收敛", "历元", "误差"), yaxis: { type: "log", title: "误差", gridcolor: css("--line", "#3F4851") } },
         );
       } catch (e) {
         showError(out, e);
@@ -552,14 +554,14 @@ async function boot() {
 
         const earth = {
           type: "surface", x: ex, y: ey, z: ez,
-          colorscale: [[0, "#071424"], [1, "#002044"]],
+          colorscale: [[0, css("--dark", "#0D1721")], [1, css("--panel", "#1B242E")]],
           opacity: 0.55, showscale: false, hoverinfo: "skip",
         };
         const sats = {
           type: "scatter3d", mode: "markers",
           x: f0.x, y: f0.y, z: f0.z,
           text: r.names, hovertemplate: "%{text}<extra></extra>",
-          marker: { size: 3, color: "#F4F764" },
+          marker: { size: 3, color: css("--accent", "#F4F764") },
         };
         const frames = r.frames.map((fr, idx) => {
           const p = extract(fr);
@@ -568,11 +570,11 @@ async function boot() {
         const layout = {
           ...chartLayout("3D 星座", "X [km]", "Y [km]"),
           scene: {
-            xaxis: { title: "X [km]", gridcolor: "#3B4654" },
-            yaxis: { title: "Y [km]", gridcolor: "#3B4654" },
-            zaxis: { title: "Z [km]", gridcolor: "#3B4654" },
+            xaxis: { title: "X [km]", gridcolor: css("--line", "#3F4851") },
+            yaxis: { title: "Y [km]", gridcolor: css("--line", "#3F4851") },
+            zaxis: { title: "Z [km]", gridcolor: css("--line", "#3F4851") },
             aspectmode: "data",
-            bgcolor: "#071424",
+            bgcolor: css("--dark", "#0D1721"),
           },
           updatemenus: [{
             type: "buttons",

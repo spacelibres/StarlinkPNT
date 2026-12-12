@@ -1,7 +1,9 @@
-import init, * as wasm from "./pkg/leosop_wasm.js?v=0.1.12";
+import init, * as wasm from "./pkg/leosop_wasm.js?v=0.1.13";
 
 const $ = (id) => document.getElementById(id);
 const fmt = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : "—");
+const css = (name, fallback) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
 function readInputs() {
   return {
@@ -54,7 +56,7 @@ function drawMap(r, ref) {
       lon: [r.true_lon_deg],
       text: ["真值"],
       textposition: "top center",
-      marker: { size: 11, color: "#176E55" },
+      marker: { size: 11, color: css("--success", "#176E55") },
       name: "真值",
     },
     {
@@ -64,7 +66,7 @@ function drawMap(r, ref) {
       lon: [r.lon_deg],
       text: ["解算"],
       textposition: "bottom center",
-      marker: { size: 15, color: "#007BFF", symbol: "x" },
+      marker: { size: 15, color: css("--primary", "#007BFF"), symbol: "x" },
       name: "解算",
     },
     {
@@ -74,13 +76,13 @@ function drawMap(r, ref) {
       lon: [ref.lon],
       text: ["参考站"],
       textposition: "right",
-      marker: { size: 10, color: "#FF3733" },
+      marker: { size: 10, color: css("--secondary", "#FF3733") },
       name: "参考站",
     },
   ];
   const layout = {
-    paper_bgcolor: "#071424",
-    font: { color: "#F2F6FC", size: 12 },
+    paper_bgcolor: css("--dark", "#0D1721"),
+    font: { color: css("--navy", "#F1F5F9"), size: 12 },
     margin: { l: 0, r: 0, t: 0, b: 0 },
     showlegend: true,
     legend: { orientation: "h", x: 0, y: 1.02, bgcolor: "rgba(0,0,0,0)" },
@@ -89,12 +91,12 @@ function drawMap(r, ref) {
       projection: { type: "natural earth", scale: 6 },
       center: { lat: r.true_lat_deg, lon: r.true_lon_deg },
       showland: true,
-      landcolor: "#152231",
+      landcolor: css("--panel", "#1B242E"),
       showocean: true,
-      oceancolor: "#071424",
+      oceancolor: css("--dark", "#0D1721"),
       showcountries: true,
-      countrycolor: "#3B4654",
-      bgcolor: "#071424",
+      countrycolor: css("--line", "#3F4851"),
+      bgcolor: css("--dark", "#0D1721"),
     },
   };
   $("map").textContent = "地图加载中…";
@@ -119,7 +121,10 @@ function renderSuggestions(notes) {
   }
 }
 
+let lastRender = null;
+
 function render(r, ref) {
+  lastRender = { r, ref };
   $("result-empty").hidden = true;
   $("result").hidden = false;
 
@@ -173,6 +178,10 @@ function locate() {
     }
   }, 30);
 }
+
+window.addEventListener("leosop-theme", () => {
+  if (lastRender) drawMap(lastRender.r, lastRender.ref);
+});
 
 init()
   .then(() => {
