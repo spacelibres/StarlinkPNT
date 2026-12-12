@@ -1,120 +1,30 @@
 <!doctype html>
-<html lang="zh">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="StarlinkPNT — 用 Starlink 机会信号做无源 TDOA 定位，给出位置、精度与可信度。" />
-  <meta name="theme-color" content="#071424" />
-  <meta property="og:title" content="StarlinkPNT" />
-  <meta property="og:description" content="Passive positioning using Starlink signals of opportunity." />
-  <meta property="og:url" content="https://starlinkpnt.com/" />
-  <meta property="og:image" content="https://starlinkpnt.com/assets/logo-icon-primary.svg" />
-  <title>StarlinkPNT — 精准定位</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css?v=0.1.7" />
-</head>
-<body>
-  <header class="site-header">
-    <a class="brand" href="index.html" aria-label="StarlinkPNT">
-      <img src="assets/logo-icon-reverse.svg" alt="StarlinkPNT" />
-      <span class="brand-name">Starlink<span>PNT</span></span>
-    </a>
-    <nav class="header-links">
-      <a href="advanced.html">高级 / 诊断</a>
-      <a href="https://github.com/spacelibres/StarlinkPNT" target="_blank" rel="noreferrer">GitHub</a>
-    </nav>
-  </header>
-
-  <main class="product-main">
-    <section class="panel">
-      <h2>观测参数</h2>
-      <div class="field-grid">
-        <fieldset>
-          <legend>测站（流动站）</legend>
-          <label>纬度 <input id="rover-lat" type="number" value="59.92" step="0.0001" /></label>
-          <label>经度 <input id="rover-lon" type="number" value="10.79" step="0.0001" /></label>
-          <label>海拔 [m] <input id="rover-alt" type="number" value="50" /></label>
-        </fieldset>
-        <fieldset>
-          <legend>参考站</legend>
-          <label>纬度 <input id="ref-lat" type="number" value="59.90" step="0.0001" /></label>
-          <label>经度 <input id="ref-lon" type="number" value="10.75" step="0.0001" /></label>
-          <label>海拔 [m] <input id="ref-alt" type="number" value="40" /></label>
-        </fieldset>
-        <fieldset>
-          <legend>信号</legend>
-          <label>可见卫星数 <input id="n-sats" type="number" value="8" min="5" max="32" /></label>
-          <label>信号质量 SNR [dB] <input id="snr" type="number" value="15" /></label>
-        </fieldset>
-        <details class="advanced-inputs">
-          <summary>演示高级设置</summary>
-          <label>随机种子 <input id="seed" type="number" value="42" /></label>
-          <p class="hint">种子只影响仿真噪声，用于复现同一场景。</p>
-        </details>
-      </div>
-      <button id="btn-locate" class="primary">开始定位</button>
-      <p class="note">
-        仿真演示：验证定位算法与精度估计。至少需要 5 颗卫星通过质量检查才会给出位置；真实使用需要两站同步采集的 IQ 数据，并更新 TLE 星历。
-      </p>
-    </section>
-
-    <section class="panel result-panel">
-      <div id="result-empty" class="result-empty">点击“开始定位”</div>
-      <div id="result" class="result-content" hidden>
-        <div class="result-head">
-          <span id="quality" class="quality">—</span>
-          <span class="accuracy-block">
-            <b id="accuracy">±—</b>
-            <small>水平 95%</small>
-          </span>
-        </div>
-
-        <div class="coord-main"><span id="lat">—</span><small>°N</small></div>
-        <div class="coord-main"><span id="lon">—</span><small>°E</small></div>
-        <div class="alt">海拔 <b id="alt">—</b> m</div>
-
-        <ul id="suggest" class="suggest"></ul>
-
-        <ul class="quick-facts">
-          <li><span>使用卫星</span><b id="used">—</b></li>
-          <li><span>水平 1σ</span><b id="sigma-h">—</b></li>
-        </ul>
-
-        <details class="result-details">
-          <summary>精度与诊断细节</summary>
-          <div class="metrics">
-            <div><span>水平 1σ</span><b id="det-h">—</b></div>
-            <div><span>垂直 1σ</span><b id="det-v">—</b></div>
-            <div><span>实际误差（仿真）</span><b id="error">—</b></div>
-            <div><span>水平 / 垂直误差</span><b id="err-hv">—</b></div>
-            <div><span>几何精度 GDOP</span><b id="gdop">—</b></div>
-            <div><span>TDOA RMS</span><b id="tdoa">—</b></div>
-          </div>
-          <p class="hint">
-            精度由测量不确定度与卫星几何传播得到，并已按残差一致性修正；实际误差仅在仿真模式可见。
-          </p>
-        </details>
-      </div>
-      <div id="map" class="map"></div>
-    </section>
-  </main>
-
-  <details class="algo-details">
-    <summary>结果是怎么来的？（一句话版）</summary>
-    <div class="algo-body">
-      <p>把 Starlink 下行信号当作“机会信号”：用星历确定卫星位置，用两站互相关得到到达时间差，多颗卫星的等时差曲面交汇即得到位置。</p>
-      <p>系统会自动做多普勒差补偿、剔除低质量测量、按测量不确定度加权，并用卫星几何把测量误差传播成位置精度。</p>
-      <p>完整的频谱、检测、EKF、载波相位、层析等算法工具在 <a href="advanced.html">高级/诊断</a> 页面。</p>
-    </div>
-  </details>
-
-  <footer>
-    <div class="footer-tagline">Signals of Opportunity · <span id="version">loading…</span></div>
-    <div class="footer-meta">
-      <a href="https://starlinkpnt.com">starlinkpnt.com</a> · 位置与精度由 Rust/WASM 计算 · “实际误差”仅在仿真模式可见
-    </div>
-  </footer>
-  <script type="module" src="product.js?v=0.1.7"></script>
-</body>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Site removed</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #071424;
+        color: #f2f6fc;
+        font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      }
+      main { max-width: 40rem; padding: 2rem; }
+      h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 0.75rem; }
+      p { margin: 0; line-height: 1.6; color: #b9c4d2; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Site removed</h1>
+      <p>The content previously hosted at this address has been removed.</p>
+    </main>
+  </body>
 </html>
