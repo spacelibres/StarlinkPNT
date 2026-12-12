@@ -266,14 +266,14 @@ button:disabled { opacity: 0.55; cursor: progress; }
 
 /* ── Results / tables / charts ────────────────────────────────── */
 .result {
-  background: var(--panel);
-  border: 1px solid var(--line);
+  background: var(--card);
+  border: 0;
   border-radius: var(--radius-card);
-  padding: var(--space-2);
-  margin-bottom: var(--space-2);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
   font-size: 16px;
 }
-.result.error { border-color: var(--danger); color: var(--secondary); }
+.result.error { border: 1px solid var(--danger); color: var(--secondary); }
 
 .kv {
   display: flex;
