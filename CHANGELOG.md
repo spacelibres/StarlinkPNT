@@ -7,6 +7,22 @@ increments the smallest component. Each release ships with a Git tag
 `vMAJOR.MINOR.PATCH`. Historical entries below keep their original dates; brand
 references have been normalized to **LeoSOP**.
 
+## [0.1.11] — 2026-12-12
+
+### Changed
+
+- Vendored the spacelibre VI stylesheet (`web/vi.css`, VI 1.5.34) and rebuilt
+  the web UI on its actual topbar, rule-card, eyebrow, primary-button, table and
+  footer patterns instead of a hand-made approximation.
+- The header now uses the VI topbar with brand version metadata and the VI
+  responsive menu (48 px toggle plus nav sheet).
+- Product cards use the VI 24 px rule-card surface with 32 px padding; sections
+  use VI eyebrows and 32 px headings.
+- Inputs, tables and footer follow the VI specs: 14 px controls, 16 px table
+  body, spec-table cards, and the logo / metadata / back-to-top footer.
+- Header, footer, README and Open Graph image keep the LeoSOP lockup introduced
+  in 0.1.10.
+
 ## [0.1.10] — 2026-12-12
 
 ### Changed
