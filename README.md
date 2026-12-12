@@ -154,6 +154,11 @@ with the release guard:
 The script refuses to tag when the working tree is dirty, when the `Cargo.toml`
 version or changelog entry does not match, or when `HEAD` is already tagged.
 
+## Disclaimer
+
+LeoSOP is an independent research project. It is not affiliated with, endorsed
+by, or sponsored by any satellite operator or device manufacturer.
+
 ## Links
 
 - Website: [leosop.com](https://leosop.com)
