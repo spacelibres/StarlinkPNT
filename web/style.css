@@ -88,7 +88,8 @@ body::before {
   text-decoration: none;
 }
 
-/* Official spacelibre logo. Never stretch, rotate, recolor or add effects. */
+/* LeoSOP lockup: spacelibre planet/orbit icon + LEOSOP wordmark.
+   Never stretch, rotate, recolor or add effects to the mark. */
 .brand-wordmark { width: 240px; height: auto; display: block; }
 .brand-icon { display: none; width: 48px; height: auto; }
 

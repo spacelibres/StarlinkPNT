@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/assets/spacelibre-horizontal-primary.svg?v=0.1.9" width="240" alt="spacelibre" />
+  <img src="web/assets/leosop-horizontal-primary.svg?v=0.1.10" width="240" alt="LeoSOP" />
 </p>
 
 <h1 align="center">LeoSOP</h1>
@@ -141,15 +141,15 @@ LeoSOP follows `MAJOR.MINOR.PATCH` (starting from `0.0.0`) and increments
 the **smallest** component on every release. Every release must include:
 
 1. an entry in [`CHANGELOG.md`](CHANGELOG.md), and
-2. a Git tag named `vMAJOR.MINOR.PATCH` (for example `v0.1.9`).
+2. a Git tag named `vMAJOR.MINOR.PATCH` (for example `v0.1.10`).
 
-Current version: **0.1.9**.
+Current version: **0.1.10**.
 
 After committing the version bump and changelog entry, create and push the tag
 with the release guard:
 
 ```bash
-./scripts/release.sh 0.1.9
+./scripts/release.sh 0.1.10
 ```
 
 The script refuses to tag when the working tree is dirty, when the `Cargo.toml`
@@ -157,12 +157,12 @@ version or changelog entry does not match, or when `HEAD` is already tagged.
 
 ## Brand
 
-The web app follows the [spacelibre visual identity](https://vi.spacelibre.cn/):
-use only the official vector files in `web/assets/spacelibre-*.svg`, keep the
-25% clear space and the 240 px (horizontal) / 48 px (icon) minimum sizes, and do
-not stretch, rotate, recolor or add effects to the logo. Color, type and spacing
-tokens come from the electric-orbit palette, Arial/Consolas typography and the
-8 px spacing scale.
+The LeoSOP lockup in `web/assets/leosop-horizontal-*.svg` combines the official
+spacelibre planet/orbit icon (unchanged) with the LEOSOP wordmark. Keep the 25%
+clear space, the 240 px (horizontal) / 48 px (icon) minimum sizes and the
+electric-orbit palette, Arial/Consolas typography and 8 px spacing from
+[vi.spacelibre.cn](https://vi.spacelibre.cn/); do not stretch, rotate, recolor or
+add effects to the mark.
 
 ## Disclaimer
 

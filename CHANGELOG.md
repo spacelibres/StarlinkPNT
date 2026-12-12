@@ -7,6 +7,16 @@ increments the smallest component. Each release ships with a Git tag
 `vMAJOR.MINOR.PATCH`. Historical entries below keep their original dates; brand
 references have been normalized to **LeoSOP**.
 
+## [0.1.10] — 2026-12-12
+
+### Changed
+
+- Replaced the spacelibre wordmark with a LeoSOP product lockup: the official
+  planet/orbit icon is retained unchanged, while the wordmark reads `LEOSOP` in
+  Arial Bold (`LEO` in the foreground color, `SOP` in the primary blue).
+- Header, footer, README, Open Graph image and mobile icon now use the LeoSOP
+  lockup.
+
 ## [0.1.9] — 2026-12-12
 
 ### Changed
