@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="web/assets/logo-icon-primary.svg?v=0.1.8" width="80" alt="LeoSOP logo" />
+  <img src="web/assets/spacelibre-horizontal-primary.svg?v=0.1.9" width="240" alt="spacelibre" />
 </p>
 
 <h1 align="center">LeoSOP</h1>
 
 <p align="center">
-  Passive positioning using LEO downlink signals as signals of opportunity
+  A <a href="https://spacelibre.cn">spacelibre</a> project ·
+  passive positioning using LEO downlink signals as signals of opportunity
   (TDOA + Doppler). All numerical work runs in Rust/WASM.
 </p>
 
@@ -140,15 +141,15 @@ LeoSOP follows `MAJOR.MINOR.PATCH` (starting from `0.0.0`) and increments
 the **smallest** component on every release. Every release must include:
 
 1. an entry in [`CHANGELOG.md`](CHANGELOG.md), and
-2. a Git tag named `vMAJOR.MINOR.PATCH` (for example `v0.1.8`).
+2. a Git tag named `vMAJOR.MINOR.PATCH` (for example `v0.1.9`).
 
-Current version: **0.1.8**.
+Current version: **0.1.9**.
 
 After committing the version bump and changelog entry, create and push the tag
 with the release guard:
 
 ```bash
-./scripts/release.sh 0.1.8
+./scripts/release.sh 0.1.9
 ```
 
 The script refuses to tag when the working tree is dirty, when the `Cargo.toml`

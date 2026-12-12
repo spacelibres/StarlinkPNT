@@ -7,6 +7,31 @@ increments the smallest component. Each release ships with a Git tag
 `vMAJOR.MINOR.PATCH`. Historical entries below keep their original dates; brand
 references have been normalized to **LeoSOP**.
 
+## [0.1.9] — 2026-12-12
+
+### Changed
+
+- Adopted the spacelibre visual identity (vi.spacelibre.cn) across the web app.
+  The official horizontal, reverse and icon logos replace the previous custom
+  mark; the logo is never stretched, recolored, rotated or given effects.
+- Logo sizing and clear space follow the manual: at least 240 px for the
+  horizontal lockup, 48 px for the icon, and 25% of the logo height as clear
+  space.
+- Reworked the design tokens to the electric-orbit palette (`#007BFF` /
+  `#FF3733` / `#F4F764` over `#071424`) and the 8 px spacing scale. Cards use
+  a 24 px radius; controls use 12 px.
+- Typography follows the manual: Arial Bold display type, 16 px Arial body text
+  and Consolas metadata at 12–16 px.
+- Chart and map series now use only the palette's primary, secondary, accent and
+  success colors.
+- Added the official SVG/PNG favicons, web-manifest icons and the VI primary as
+  the browser theme color; added the footer logo and the LeoSOP product label.
+
+### Fixed
+
+- Each WASM build starts from a clean `web/pkg`, so a stale package with an old
+  name can never be served alongside the current one.
+
 ## [0.1.8] — 2026-12-12
 
 ### Changed

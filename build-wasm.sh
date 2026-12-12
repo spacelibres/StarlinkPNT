@@ -2,6 +2,10 @@
 # Build the browser package and print how to serve it.
 set -eu
 
+# Always start from a clean package so stale hashed/renamed builds cannot be
+# served alongside the current one.
+rm -rf web/pkg
+
 wasm-pack build --target web \
   --out-dir web/pkg --out-name leosop_wasm \
   --no-default-features --features wasm

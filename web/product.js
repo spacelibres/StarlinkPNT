@@ -1,4 +1,4 @@
-import init, * as wasm from "./pkg/leosop_wasm.js?v=0.1.8";
+import init, * as wasm from "./pkg/leosop_wasm.js?v=0.1.9";
 
 const $ = (id) => document.getElementById(id);
 const fmt = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : "—");
@@ -54,7 +54,7 @@ function drawMap(r, ref) {
       lon: [r.true_lon_deg],
       text: ["真值"],
       textposition: "top center",
-      marker: { size: 11, color: "#4fbf9a" },
+      marker: { size: 11, color: "#176E55" },
       name: "真值",
     },
     {
@@ -64,7 +64,7 @@ function drawMap(r, ref) {
       lon: [r.lon_deg],
       text: ["解算"],
       textposition: "bottom center",
-      marker: { size: 15, color: "#007bff", symbol: "x" },
+      marker: { size: 15, color: "#007BFF", symbol: "x" },
       name: "解算",
     },
     {
@@ -74,13 +74,13 @@ function drawMap(r, ref) {
       lon: [ref.lon],
       text: ["参考站"],
       textposition: "right",
-      marker: { size: 10, color: "#ff7642" },
+      marker: { size: 10, color: "#FF3733" },
       name: "参考站",
     },
   ];
   const layout = {
     paper_bgcolor: "#071424",
-    font: { color: "#f2f6fc", size: 12 },
+    font: { color: "#F2F6FC", size: 12 },
     margin: { l: 0, r: 0, t: 0, b: 0 },
     showlegend: true,
     legend: { orientation: "h", x: 0, y: 1.02, bgcolor: "rgba(0,0,0,0)" },
@@ -93,13 +93,16 @@ function drawMap(r, ref) {
       showocean: true,
       oceancolor: "#071424",
       showcountries: true,
-      countrycolor: "#3b4654",
+      countrycolor: "#3B4654",
       bgcolor: "#071424",
     },
   };
   $("map").textContent = "地图加载中…";
   loadPlotly()
-    .then((Plotly) => Plotly.newPlot("map", traces, layout, { displayModeBar: false }))
+    .then((Plotly) => {
+      $("map").textContent = "";
+      return Plotly.newPlot("map", traces, layout, { displayModeBar: false });
+    })
     .catch((err) => {
       $("map").textContent = "地图不可用：" + err.message;
     });
