@@ -56,6 +56,22 @@ caddy validate --config /etc/caddy/Caddyfile
 systemctl reload caddy
 ```
 
+## Switching an existing host to the new domain
+
+If the VPS already serves the published site under an older site block, add the
+LeoSOP virtual host and reuse the existing publish directory:
+
+```bash
+sudo ./deploy/apply-site.sh
+# or, if several roots exist:
+sudo SITE_ROOT=/srv/leosop/current ./deploy/apply-site.sh
+```
+
+The script writes `/etc/caddy/conf.d/leosop.caddy`, validates the Caddyfile and
+reloads Caddy. It does not remove the old site block; delete that block after
+`https://leosop.com/` is confirmed. A push to `main` then rebuilds the WASM
+package and publishes `web/` through the existing webhook.
+
 ## DNS
 
 Point both records to this VPS:
